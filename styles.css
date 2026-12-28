@@ -1,0 +1,821 @@
+/* ==========================================================================
+   2027 신년 인사 카드 — Modern Minimal Studio Aesthetic
+   ========================================================================== */
+
+:root {
+  --bg: #f4f4f1;
+  --surface: #ffffff;
+  --ink: #161616;
+  --ink-2: #595959;
+  --ink-3: #8c8c8c;
+  --line: #e4e4df;
+  --accent: #e85d4a;
+
+  --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Top Bar
+   ========================================================================== */
+.topbar {
+  height: 60px;
+  padding: 0 28px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.brand-year {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.brand-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.btn-text {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 6px 4px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.btn-text:hover {
+  color: var(--ink);
+}
+
+.btn-primary {
+  appearance: none;
+  background: var(--ink);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.12s ease, opacity 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.btn-ghost {
+  appearance: none;
+  background: var(--surface);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.btn-ghost:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.btn-mini {
+  appearance: none;
+  background: var(--ink);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-mini:hover {
+  background: var(--accent);
+}
+
+/* ==========================================================================
+   Main Layout
+   ========================================================================== */
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  min-height: calc(100vh - 60px);
+}
+
+body[data-mode="view"] .layout {
+  grid-template-columns: 1fr;
+}
+
+body[data-mode="view"] .panel {
+  display: none;
+}
+
+.canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px 48px;
+  gap: 18px;
+}
+
+.canvas-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.status-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 36px 28px;
+  max-width: 380px;
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.status-box p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+/* ==========================================================================
+   The 2027 Postcard
+   ========================================================================== */
+.card {
+  width: min(100%, 440px);
+  min-height: 600px;
+  border-radius: 20px;
+  padding: 36px 34px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  background: var(--c-bg);
+  color: var(--c-ink);
+}
+
+.card.theme-white,
+.cover-card.theme-white {
+  --c-bg: #ffffff;
+  --c-ink: #161616;
+  --c-muted: #666666;
+  --c-line: #ecece8;
+  --c-accent: #e85d4a;
+  --c-wish-bg: #f6f5f1;
+}
+
+.card.theme-butter,
+.cover-card.theme-butter {
+  --c-bg: #fbf3dc;
+  --c-ink: #231f1a;
+  --c-muted: #6d614e;
+  --c-line: #e8dcc0;
+  --c-accent: #d95c3a;
+  --c-wish-bg: #f3e7c7;
+}
+
+.card.theme-midnight,
+.cover-card.theme-midnight {
+  --c-bg: #141923;
+  --c-ink: #f4f5f7;
+  --c-muted: #9aa3b2;
+  --c-line: #272f3f;
+  --c-accent: #f4c95d;
+  --c-wish-bg: #1d2432;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-greeting-tag {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--c-muted);
+}
+
+.card-badge {
+  font-size: 18px;
+  color: var(--c-accent);
+  line-height: 1;
+}
+
+.card-year-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.card-year {
+  font-family: var(--font-display);
+  font-size: 86px;
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  color: var(--c-accent);
+}
+
+.card-subline {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-muted);
+  letter-spacing: -0.01em;
+}
+
+.card-body-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card-to {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-accent);
+}
+
+.card-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.38;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+}
+
+.card-message {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--c-ink);
+  opacity: 0.86;
+  word-break: keep-all;
+  white-space: pre-line;
+}
+
+.card-wish {
+  background: var(--c-wish-bg);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wish-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--c-accent);
+}
+
+.wish-text {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--c-ink);
+  word-break: keep-all;
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 18px;
+  border-top: 1px solid var(--c-line);
+}
+
+.card-from {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.card-date {
+  font-size: 13px;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Right Editor Panel
+   ========================================================================== */
+.panel {
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  padding: 26px 26px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow-y: auto;
+}
+
+.share-result {
+  background: #f8f7f3;
+  border: 1px solid #e2dfd5;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-result-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.share-result-row {
+  display: flex;
+  gap: 8px;
+}
+
+.share-result-row input {
+  flex: 1;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.share-open-link {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  align-self: flex-end;
+}
+
+.share-open-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  letter-spacing: 0.01em;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid transparent;
+  color: var(--ink-2);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chip:hover {
+  color: var(--ink);
+}
+
+.chip.is-active {
+  background: var(--ink);
+  color: #fff;
+}
+
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.theme-btn {
+  appearance: none;
+  background: var(--bg);
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 9px 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-btn.is-active {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+}
+
+.dot-white { background: #ffffff; }
+.dot-butter { background: #fbf3dc; }
+.dot-midnight { background: #141923; }
+
+.fields {
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field > span,
+.field-top > span {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.field-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mini-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.mini-check input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  gap: 10px;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  resize: vertical;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--ink);
+}
+
+.panel-note {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+.panel-note strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.panel-note code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11.5px;
+  background: var(--bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   Modern Cover Overlay (Recipient View)
+   ========================================================================== */
+.cover-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  transition: opacity 0.35s ease;
+}
+
+.cover-overlay[hidden] {
+  display: none;
+}
+
+.cover-overlay.is-closing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cover-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 390px;
+}
+
+.cover-card {
+  appearance: none;
+  border: none;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 22px;
+  padding: 36px 32px;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.11);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.cover-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 34px 72px rgba(0, 0, 0, 0.14);
+}
+
+.cover-card.is-opening {
+  transform: scale(0.96) translateY(-12px);
+}
+
+.cover-top {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
+.cover-year {
+  font-family: var(--font-display);
+  font-size: 98px;
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  color: var(--c-accent);
+}
+
+.cover-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14.5px;
+  color: var(--c-muted);
+}
+
+.cover-meta strong {
+  color: var(--c-ink);
+  font-size: 16px;
+}
+
+.cover-cta {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-accent);
+}
+
+.cover-edit {
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Toast
+   ========================================================================== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translate(-50%, 12px);
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 60;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 900px) {
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .canvas {
+    padding: 24px 16px 28px;
+  }
+
+  .card {
+    min-height: 520px;
+    padding: 28px 24px 24px;
+  }
+
+  .card-year {
+    font-size: 68px;
+  }
+
+  .card-title {
+    font-size: 21px;
+  }
+
+  .panel {
+    border-left: none;
+    border-top: 1px solid var(--line);
+    padding: 24px 18px 40px;
+  }
+}
+
+/* ==========================================================================
+   Print / PDF (Clean A5 Postcard)
+   ========================================================================== */
+@page {
+  size: A5 portrait;
+  margin: 0;
+}
+
+@media print {
+  .topbar,
+  .panel,
+  .canvas-actions,
+  .status-box,
+  .cover-overlay,
+  .toast {
+    display: none !important;
+  }
+
+  html,
+  body {
+    width: 148mm;
+    height: 210mm;
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .layout {
+    display: block;
+    min-height: 0;
+  }
+
+  .canvas {
+    padding: 0;
+    display: block;
+  }
+
+  .card {
+    width: 148mm;
+    height: 210mm;
+    min-height: 0;
+    border-radius: 0;
+    box-shadow: none !important;
+    padding: 16mm 14mm;
+  }
+}

@@ -1,0 +1,9 @@
+# Cloudflare Pages + KV 설정 템플릿
+# 배포 전 Cloudflare 대시보드에서 KV 네임스페이스를 만들고 id를 교체하세요.
+name = "newyearcard-2027"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "."
+
+[[kv_namespaces]]
+binding = "CARDS_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

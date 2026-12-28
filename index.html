@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 신년 인사 카드</title>
+  <meta name="description" content="산뜻하고 따뜻한 2027년 새해 인사 카드 만들기" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="2027 신년 카드가 도착했어요" />
+  <meta property="og:description" content="눌러서 새해 인사를 확인해 보세요." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-mode="builder">
+  <!-- Clean Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-year">2027</span>
+      <span class="brand-name">신년 카드</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btnToggleMode" class="btn-text">미리보기</button>
+      <button type="button" id="btnPrint" class="btn-text">PDF · 인쇄</button>
+      <button type="button" id="btnCreateLink" class="btn-primary">짧은 링크 만들기</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: Card Canvas -->
+    <section class="canvas" aria-label="신년 카드 미리보기">
+      <!-- State message when loading or missing card -->
+      <div id="statusBox" class="status-box is-hidden" role="status">
+        <p id="statusText">카드를 불러오는 중입니다...</p>
+        <button type="button" id="btnStatusHome" class="btn-ghost is-hidden">새 카드 만들기</button>
+      </div>
+
+      <article id="card" class="card theme-white" aria-live="polite">
+        <div class="card-head">
+          <div class="card-greeting-tag">Happy New Year</div>
+          <div class="card-badge" aria-hidden="true">✦</div>
+        </div>
+
+        <div class="card-year-wrap">
+          <div class="card-year">2027</div>
+          <div class="card-subline" id="cardSubline">올해도 잘 부탁해요</div>
+        </div>
+
+        <div class="card-body-wrap">
+          <p class="card-to" id="cardTo">To. 소중한 사람에게</p>
+          <h2 class="card-title" id="cardTitle">따뜻하고 기분 좋은 일만<br />가득한 한 해가 되길 바라요</h2>
+          <p class="card-message" id="cardMessage">지난 한 해 동안 함께 웃고 고마웠던 순간들이 정말 많았어요. 2027년에는 바라던 일들이 하나씩 기분 좋게 이루어지고, 매일이 조금 더 가볍고 행복했으면 좋겠습니다.</p>
+        </div>
+
+        <div class="card-wish" id="cardWishWrap">
+          <span class="wish-label">2027 WISH</span>
+          <span class="wish-text" id="cardWish">건강하고, 자주 웃고, 하고 싶은 일 다 해보기!</span>
+        </div>
+
+        <footer class="card-foot">
+          <span class="card-from" id="cardFrom">From. 민수</span>
+          <span class="card-date" id="cardDate">2027. 01. 01</span>
+        </footer>
+      </article>
+
+      <div class="canvas-actions">
+        <button type="button" id="btnReplayCover" class="btn-ghost is-hidden">커버 다시 보기</button>
+        <button type="button" id="btnMakeOwn" class="btn-text is-hidden">나도 카드 만들기</button>
+      </div>
+    </section>
+
+    <!-- Right: Simple Modern Editor -->
+    <aside class="panel" aria-label="카드 내용 편집">
+      <!-- Generated short link result box -->
+      <div id="shareResult" class="share-result is-hidden" aria-live="polite">
+        <div class="share-result-label">공유할 짧은 링크</div>
+        <div class="share-result-row">
+          <input type="text" id="shareUrlInput" readonly aria-label="생성된 공유 링크" />
+          <button type="button" id="btnCopyShareUrl" class="btn-mini">복사</button>
+        </div>
+        <a id="shareOpenLink" class="share-open-link" href="#" target="_blank" rel="noopener">새 탭에서 열기 ↗</a>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">누구에게 보내나요?</div>
+        <div class="chips" role="group" aria-label="문구 프리셋">
+          <button type="button" class="chip is-active" data-preset="warm">기본</button>
+          <button type="button" class="chip" data-preset="friend">친구</button>
+          <button type="button" class="chip" data-preset="family">가족</button>
+          <button type="button" class="chip" data-preset="work">동료</button>
+          <button type="button" class="chip" data-preset="lover">연인</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">카드 컬러</div>
+        <div class="theme-picker" role="group" aria-label="카드 테마">
+          <button type="button" class="theme-btn is-active" data-theme="white">
+            <span class="dot dot-white" aria-hidden="true"></span>
+            화이트
+          </button>
+          <button type="button" class="theme-btn" data-theme="butter">
+            <span class="dot dot-butter" aria-hidden="true"></span>
+            버터
+          </button>
+          <button type="button" class="theme-btn" data-theme="midnight">
+            <span class="dot dot-midnight" aria-hidden="true"></span>
+            미드나잇
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-section fields">
+        <div class="section-label">문구 수정</div>
+
+        <label class="field">
+          <span>받는 사람</span>
+          <input type="text" id="inputTo" maxlength="32" value="To. 소중한 사람에게" />
+        </label>
+
+        <label class="field">
+          <span>짧은 한마디 (숫자 아래)</span>
+          <input type="text" id="inputSubline" maxlength="28" value="올해도 잘 부탁해요" />
+        </label>
+
+        <label class="field">
+          <span>제목 (줄바꿈 가능)</span>
+          <textarea id="inputTitle" rows="2" maxlength="60">따뜻하고 기분 좋은 일만
+가득한 한 해가 되길 바라요</textarea>
+        </label>
+
+        <label class="field">
+          <span>내용</span>
+          <textarea id="inputMessage" rows="4" maxlength="280">지난 한 해 동안 함께 웃고 고마웠던 순간들이 정말 많았어요. 2027년에는 바라던 일들이 하나씩 기분 좋게 이루어지고, 매일이 조금 더 가볍고 행복했으면 좋겠습니다.</textarea>
+        </label>
+
+        <label class="field">
+          <div class="field-top">
+            <span>새해 소원 한 줄</span>
+            <label class="mini-check">
+              <input type="checkbox" id="toggleWish" checked />
+              표시
+            </label>
+          </div>
+          <input type="text" id="inputWish" maxlength="60" value="건강하고, 자주 웃고, 하고 싶은 일 다 해보기!" />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>보내는 사람</span>
+            <input type="text" id="inputFrom" maxlength="28" value="From. 민수" />
+          </label>
+          <label class="field">
+            <span>날짜</span>
+            <input type="text" id="inputDate" maxlength="20" value="2027. 01. 01" />
+          </label>
+        </div>
+      </div>
+
+      <p class="panel-note">
+        <strong>짧은 링크 만들기</strong>를 누르면 <code>/c/xxxxxx</code> 형태의 짧은 공유 주소가 발급됩니다. (Cloudflare Pages + KV 연결 후 실제 링크 발급 가능)
+      </p>
+    </aside>
+  </main>
+
+  <!-- Modern Cover Overlay (Recipient first view) -->
+  <div id="coverOverlay" class="cover-overlay" role="dialog" aria-modal="true" aria-label="2027 신년 카드 커버" hidden>
+    <div class="cover-wrap">
+      <button type="button" id="coverCard" class="cover-card theme-white" aria-label="카드 열어보기">
+        <span class="cover-top">Happy New Year</span>
+        <span class="cover-year">2027</span>
+        <span class="cover-meta">
+          <strong id="coverTo">To. 소중한 사람에게</strong>
+          <span id="coverFrom">From. 민수</span>
+        </span>
+        <span class="cover-cta">눌러서 카드 열기 →</span>
+      </button>
+      <button type="button" id="btnEditFromCover" class="btn-text cover-edit">나도 카드 만들기</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+// GET /c/:id — /c/<id> 접속 시 index.html 반환 + 동적 OG 미리보기 태그 주입
+
+const ID_PATTERN = /^[2-9a-hj-km-np-z]{6}$/;
+
+function escapeAttr(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+export async function onRequestGet(context) {
+  const { request, params, env } = context;
+  const id = typeof params?.id === "string" ? params.id.toLowerCase() : "";
+
+  const assetRes = await env.ASSETS.fetch(new URL("/index.html", request.url));
+  let html = await assetRes.text();
+
+  // /c/<id> 하위 경로에서도 styles.css, app.js가 루트에서 로드되도록 base 지정
+  html = html.replace("<head>", '<head>\n  <base href="/" />');
+
+  if (ID_PATTERN.test(id) && env.CARDS_KV) {
+    try {
+      const raw = await env.CARDS_KV.get(`card:${id}`);
+      if (raw) {
+        const card = JSON.parse(raw);
+        const title = card.from
+          ? `${card.from} · 2027 신년 카드`
+          : "2027 신년 카드가 도착했어요";
+        const desc = (card.title || card.message || "눌러서 새해 인사를 확인해 보세요")
+          .replace(/\r?\n/g, " ")
+          .slice(0, 90);
+
+        html = html
+          .replace(
+            /<meta property="og:title" content="[^"]*"\s*\/?>/,
+            `<meta property="og:title" content="${escapeAttr(title)}" />`
+          )
+          .replace(
+            /<meta property="og:description" content="[^"]*"\s*\/?>/,
+            `<meta property="og:description" content="${escapeAttr(desc)}" />`
+          )
+          .replace(
+            /<title>[^<]*<\/title>/,
+            `<title>${escapeAttr(title)}</title>`
+          );
+      }
+    } catch {
+      // OG 치환 실패 시 기본 메타 태그 유지
+    }
+  }
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
