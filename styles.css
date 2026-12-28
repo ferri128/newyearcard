@@ -325,6 +325,23 @@ body[data-mode="view"] .panel {
 .card-scene {
   width: min(100%, 440px);
   perspective: 1200px;
+  container-type: inline-size;
+}
+
+/* Hide design-specific decorative slots by default (activated in designs.css) */
+.art-winter,
+.art-sheep,
+.stamp-badge,
+.postmark-svg,
+.sun-art,
+.cover-route,
+.art-barcode {
+  display: none;
+}
+
+/* Keep 20 + 27 visually inline on default editorial design */
+.cover-year > span {
+  display: inline;
 }
 
 .flip-card {
@@ -342,6 +359,15 @@ body[data-mode="builder"] .flip-card {
 }
 
 body[data-mode="builder"] .card-face--front {
+  display: none;
+}
+
+/* Clicking a design button in builder mode shows front cover while keeping editor open */
+body[data-mode="builder"][data-preview-front="true"] .card-face--front {
+  display: flex;
+}
+
+body[data-mode="builder"][data-preview-front="true"] .card-face--back {
   display: none;
 }
 
@@ -719,6 +745,38 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
   color: #fff;
 }
 
+.design-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.design-btn {
+  appearance: none;
+  background: var(--bg);
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  padding: 9px 6px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, transform 0.3s var(--ease-spring);
+}
+
+.design-btn:hover {
+  color: var(--ink);
+}
+
+.design-btn.is-active {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--surface);
+  font-weight: 600;
+}
+
 .theme-picker {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -952,7 +1010,8 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
 
   .btn-text,
   .chip,
-  .theme-btn {
+  .theme-btn,
+  .design-btn {
     min-height: 40px;
   }
 

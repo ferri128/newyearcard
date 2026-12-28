@@ -1,6 +1,7 @@
 // POST /api/cards — 새 신년 카드 저장 후 짧은 링크 ID 반환
 
 const VALID_THEMES = new Set(["white", "butter", "forest", "midnight"]);
+const VALID_DESIGNS = new Set(["editorial", "headline", "sentence", "winter", "sheep", "poster", "sunrise", "ticket", "stamp"]);
 const ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"; // 혼동 문자(0,1,i,l,o) 제외
 const ID_LENGTH = 8;
 const MAX_ATTEMPTS = 6;
@@ -76,6 +77,7 @@ export async function onRequestPost(context) {
   const showWish = typeof body.showWish === "boolean" ? body.showWish : true;
   const card = {
     theme: VALID_THEMES.has(body.theme) ? body.theme : "white",
+    design: VALID_DESIGNS.has(body.design) ? body.design : "editorial",
     to: cleanText(body.to, 32, "To. 소중한 사람에게"),
     subline: cleanText(body.subline, 28, "올해도 잘 부탁해요"),
     title: cleanText(body.title, 60),

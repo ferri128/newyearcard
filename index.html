@@ -11,10 +11,11 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,700..800&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="designs.css" />
 </head>
 <body data-mode="builder">
   <!-- Lightweight one-shot celebration confetti layer -->
@@ -44,15 +45,80 @@
 
       <!-- 3D Flip Scene (pointer events bound here so tilted edge never flickers) -->
       <div id="cardScene" class="card-scene">
-        <div id="flipCard" class="flip-card theme-white">
-          <!-- Front Face: Pure minimalist 2027 postcard cover -->
+        <div id="flipCard" class="flip-card theme-white" data-design="editorial">
+          <!-- Front Face -->
           <button type="button" id="coverFace" class="card-face card-face--front" aria-label="눌러서 신년 카드 열기">
             <span class="cover-glare" aria-hidden="true"></span>
             <span class="cover-top">Happy New Year</span>
+
+            <!-- Winter window SVG (shown only on data-design="winter") -->
+            <span class="art-winter" aria-hidden="true">
+              <svg viewBox="0 0 180 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="28" y="14" width="124" height="112" rx="6" fill="#f4c95d" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/>
+                <rect x="38" y="24" width="46" height="40" rx="2" fill="#f4c95d" fill-opacity="0.72"/>
+                <rect x="96" y="24" width="46" height="40" rx="2" fill="#f4c95d" fill-opacity="0.64"/>
+                <rect x="38" y="74" width="46" height="42" rx="2" fill="#f4c95d" fill-opacity="0.58"/>
+                <rect x="96" y="74" width="46" height="42" rx="2" fill="#f4c95d" fill-opacity="0.68"/>
+                <path d="M18 126C38 118 58 128 84 122C110 116 136 128 162 126" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <rect x="20" y="126" width="140" height="8" rx="4" fill="currentColor" fill-opacity="0.16"/>
+                <circle cx="52" cy="40" r="2.2" fill="#fff"/>
+                <circle cx="122" cy="36" r="1.8" fill="#fff"/>
+                <circle cx="108" cy="96" r="2" fill="#fff"/>
+              </svg>
+            </span>
+
+            <!-- Minimal cloud sheep SVG (shown only on data-design="sheep") -->
+            <span class="art-sheep" aria-hidden="true">
+              <svg viewBox="0 0 180 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="90" cy="112" rx="48" ry="6" fill="currentColor" fill-opacity="0.08"/>
+                <line x1="68" y1="88" x2="66" y2="108" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+                <line x1="84" y1="90" x2="83" y2="109" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+                <line x1="106" y1="90" x2="107" y2="109" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+                <line x1="120" y1="87" x2="122" y2="107" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+                <g fill="#fffdf8" stroke="currentColor" stroke-width="2">
+                  <circle cx="66" cy="60" r="20"/>
+                  <circle cx="88" cy="46" r="22"/>
+                  <circle cx="114" cy="52" r="21"/>
+                  <circle cx="126" cy="70" r="18"/>
+                  <circle cx="106" cy="78" r="20"/>
+                  <circle cx="78" cy="76" r="19"/>
+                  <circle cx="94" cy="63" r="24" stroke="none"/>
+                </g>
+                <!-- Cozy scarf -->
+                <path d="M52 72C60 79 74 79 81 72" stroke="var(--c-accent)" stroke-width="6.5" stroke-linecap="round"/>
+                <path d="M62 77L58 94" stroke="var(--c-accent)" stroke-width="6" stroke-linecap="round"/>
+                <!-- Face -->
+                <ellipse cx="52" cy="61" rx="16" ry="13.5" fill="var(--c-ink)"/>
+                <ellipse cx="36" cy="57" rx="8" ry="4" transform="rotate(-22 36 57)" fill="var(--c-ink)"/>
+                <ellipse cx="66" cy="55" rx="7" ry="3.8" transform="rotate(24 66 55)" fill="var(--c-ink)"/>
+                <circle cx="46" cy="59" r="2" fill="#fffdf8"/>
+                <circle cx="56" cy="59" r="2" fill="#fffdf8"/>
+                <path d="M48 66C50 68 53 68 55 66" stroke="#fffdf8" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </span>
+
+            <!-- Airmail stamp & postmark SVG (shown only on data-design="stamp") -->
+            <span class="stamp-badge" aria-hidden="true">
+              <span class="stamp-badge-inner">
+                <span class="stamp-code">2027</span>
+                <span class="stamp-sub">POST</span>
+              </span>
+            </span>
+            <svg class="postmark-svg" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+              <circle cx="40" cy="40" r="32" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="40" cy="40" r="25" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2"/>
+              <line x1="12" y1="31" x2="68" y2="31" stroke="currentColor" stroke-width="1"/>
+              <line x1="12" y1="49" x2="68" y2="49" stroke="currentColor" stroke-width="1"/>
+              <text x="40" y="43.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="currentColor" font-family="sans-serif">2027.01.01</text>
+            </svg>
+
             <span class="cover-year-block">
-              <span class="cover-year">2027</span>
+              <span class="sun-art" aria-hidden="true"><i></i><i></i></span>
+              <span class="cover-route" aria-hidden="true">2026 <span class="route-line"></span> 2027</span>
+              <span class="cover-year"><span>20</span><span>27</span></span>
               <span class="cover-sub" id="coverSubline">올해도 잘 부탁해요</span>
             </span>
+
             <span class="cover-bottom">
               <span class="cover-meta">
                 <strong id="coverTo">To. 소중한 사람에게</strong>
@@ -60,9 +126,33 @@
               </span>
               <span class="cover-cta">눌러서 열기</span>
             </span>
+
+            <!-- Barcode SVG (shown only on data-design="ticket") -->
+            <span class="art-barcode" aria-hidden="true">
+              <svg viewBox="0 0 180 26" width="180" height="26" shape-rendering="crispEdges">
+                <g fill="currentColor">
+                  <rect x="0" y="0" width="3" height="26"/><rect x="6" y="0" width="1.5" height="26"/>
+                  <rect x="10" y="0" width="4" height="26"/><rect x="17" y="0" width="2" height="26"/>
+                  <rect x="22" y="0" width="1.5" height="26"/><rect x="26" y="0" width="5" height="26"/>
+                  <rect x="34" y="0" width="2" height="26"/><rect x="39" y="0" width="3" height="26"/>
+                  <rect x="46" y="0" width="1.5" height="26"/><rect x="50" y="0" width="4" height="26"/>
+                  <rect x="57" y="0" width="2" height="26"/><rect x="62" y="0" width="3" height="26"/>
+                  <rect x="68" y="0" width="1.5" height="26"/><rect x="73" y="0" width="5" height="26"/>
+                  <rect x="81" y="0" width="2" height="26"/><rect x="86" y="0" width="1.5" height="26"/>
+                  <rect x="91" y="0" width="4" height="26"/><rect x="98" y="0" width="2" height="26"/>
+                  <rect x="103" y="0" width="3" height="26"/><rect x="109" y="0" width="1.5" height="26"/>
+                  <rect x="114" y="0" width="4.5" height="26"/><rect x="122" y="0" width="2" height="26"/>
+                  <rect x="127" y="0" width="3" height="26"/><rect x="133" y="0" width="1.5" height="26"/>
+                  <rect x="138" y="0" width="4" height="26"/><rect x="145" y="0" width="2" height="26"/>
+                  <rect x="150" y="0" width="5" height="26"/><rect x="158" y="0" width="1.5" height="26"/>
+                  <rect x="163" y="0" width="3" height="26"/><rect x="169" y="0" width="2" height="26"/>
+                  <rect x="174" y="0" width="4" height="26"/>
+                </g>
+              </svg>
+            </span>
           </button>
 
-          <!-- Back Face: Clean letter side (no duplicated hero 2027) -->
+          <!-- Back Face: Clean letter side -->
           <article id="card" class="card-face card-face--back" aria-live="polite">
             <div class="card-body-wrap">
               <p class="card-to reveal-item" id="cardTo">To. 소중한 사람에게</p>
@@ -105,13 +195,17 @@
       </div>
 
       <div class="panel-section">
-        <div class="section-label">누구에게 보내나요?</div>
-        <div class="chips" role="group" aria-label="문구 프리셋">
-          <button type="button" class="chip is-active" data-preset="warm">기본</button>
-          <button type="button" class="chip" data-preset="friend">친구</button>
-          <button type="button" class="chip" data-preset="family">가족</button>
-          <button type="button" class="chip" data-preset="work">동료</button>
-          <button type="button" class="chip" data-preset="lover">연인</button>
+        <div class="section-label">카드 디자인 (9종)</div>
+        <div class="design-picker" role="group" aria-label="카드 디자인">
+          <button type="button" class="design-btn is-active" data-design="editorial">기본</button>
+          <button type="button" class="design-btn" data-design="headline">헤드라인</button>
+          <button type="button" class="design-btn" data-design="sentence">한 문장</button>
+          <button type="button" class="design-btn" data-design="winter">겨울 밤</button>
+          <button type="button" class="design-btn" data-design="sheep">구름 양</button>
+          <button type="button" class="design-btn" data-design="poster">포스터</button>
+          <button type="button" class="design-btn" data-design="sunrise">첫 해</button>
+          <button type="button" class="design-btn" data-design="ticket">티켓</button>
+          <button type="button" class="design-btn" data-design="stamp">항공엽서</button>
         </div>
       </div>
 
@@ -134,6 +228,17 @@
             <span class="dot dot-midnight" aria-hidden="true"></span>
             미드나잇
           </button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">누구에게 보내나요?</div>
+        <div class="chips" role="group" aria-label="문구 프리셋">
+          <button type="button" class="chip is-active" data-preset="warm">기본</button>
+          <button type="button" class="chip" data-preset="friend">친구</button>
+          <button type="button" class="chip" data-preset="family">가족</button>
+          <button type="button" class="chip" data-preset="work">동료</button>
+          <button type="button" class="chip" data-preset="lover">연인</button>
         </div>
       </div>
 

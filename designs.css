@@ -1,0 +1,595 @@
+/* ==========================================================================
+   designs.css — 2027 신년 카드 디자인 8종
+   styles.css 다음에 불러온다. editorial은 styles.css 기본값을 그대로 쓴다.
+   색은 테마 변수(--c-*, --bg)만 사용. 글자색은 --c-ink / --c-muted /
+   --c-accent-text / --c-bg만 쓴다 (--c-accent는 장식 전용: 대비 4.5:1 미달 테마 있음).
+   주의: 앞·뒷면의 display, .reveal-item의 opacity/transform/filter는 건드리지 않는다.
+   ========================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600;62..125,800&family=Gowun+Batang:wght@400;700&display=swap");
+
+/* cqw 기준. preserve-3d인 .flip-card에는 걸지 않는다 */
+.card-scene { container-type: inline-size; }
+
+/* ---------- 공통 ---------- */
+
+/* 신규 장식 요소는 해당 디자인에서만 보인다 */
+#flipCard .art-winter,
+#flipCard .art-sheep,
+#flipCard .art-barcode,
+#flipCard .stamp-badge,
+#flipCard .postmark-svg,
+#flipCard .sun-art,
+#flipCard .cover-route { display: none; }
+
+#flipCard :is(.art-winter, .art-sheep, .art-barcode, .stamp-badge, .postmark-svg, .sun-art) {
+  pointer-events: none;
+}
+
+/* display는 지정하지 않는다: svg에 클래스가 직접 붙어도 위의 숨김 규칙이 유지되도록 */
+#flipCard :is(.art-winter, .art-sheep, .art-barcode, .postmark-svg) > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* :where로 특정도를 낮춰 디자인별 규칙이 덮어쓸 수 있게 한다 */
+#flipCard:where([data-design]:not([data-design="editorial"])) {
+  & .card-face { --pad: clamp(22px, 7.5cqw, 34px); }
+  & .card-face--front { padding: var(--pad); gap: 18px; }
+  & .card-face--back { padding: var(--pad); }
+  & .cover-year-block { min-width: 0; max-width: 100%; }
+  & :is(.cover-sub, .cover-meta) { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+  & .cover-bottom > .cover-meta { flex: 1 1 0; }
+}
+
+/* ==========================================================================
+   1. headline — 색지를 꽉 채운 20 / 27
+   ========================================================================== */
+#flipCard[data-design="headline"] {
+  & .card-face { border-radius: 2px; border-color: var(--c-accent-text); }
+
+  & .card-face--front {
+    --pad: 5.5cqw;
+    background: var(--c-accent-text);
+    color: var(--c-bg);
+  }
+  & .cover-top { display: none; }
+  & .cover-year-block { width: 100%; gap: 5cqw; }
+  & .cover-year {
+    font-family: "Archivo", var(--font-sans);
+    font-weight: 800;
+    font-stretch: 112%;
+    font-size: 64cqw;
+    line-height: 0.77;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums lining-nums;
+    text-align: center;
+    color: var(--c-bg);
+    padding-top: 0.03em;
+  }
+  & .cover-year > span { display: block; }
+  & .cover-sub { font-size: 17px; font-weight: 700; color: var(--c-bg); }
+  & .cover-bottom { border-top: 3px solid var(--c-bg); padding-top: 12px; }
+  & :is(.cover-meta, .cover-meta strong, .cover-cta) { color: var(--c-bg); }
+
+  & .card-face--back { box-shadow: inset 0 0 0 3px var(--c-accent-text), 0 24px 58px rgba(28, 26, 23, 0.1); }
+  & .card-to { color: var(--c-ink); }
+  & .card-title { font-size: 22px; font-weight: 800; }
+  & .card-wish { border-top: 0; padding-top: 0; }
+  & .card-foot { border-top: 3px solid var(--c-ink); padding-top: 14px; }
+}
+
+/* ==========================================================================
+   2. sentence — 한마디가 곧 디자인
+   ========================================================================== */
+#flipCard[data-design="sentence"] {
+  & .card-face { border-radius: 2px; }
+  & .card-face--front {
+    --pad: 8.5cqw;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+  & .cover-top { display: none; }
+  & .cover-year-block { display: contents; }
+  & .cover-sub {
+    order: 1;
+    position: relative;
+    z-index: 1;
+    max-width: 7.4em;
+    margin-top: 4cqw;
+    font-family: "Gowun Batang", "Nanum Myeongjo", serif;
+    font-size: clamp(36px, 12cqw, 53px);
+    font-weight: 400;
+    line-height: 1.34;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    color: var(--c-ink);
+  }
+  & .cover-year {
+    order: 2;
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-accent-text);
+  }
+  & .cover-bottom {
+    order: 3;
+    padding-top: 14px;
+    border-top: 1px solid var(--c-ink);
+  }
+
+  & .card-face--back { --pad: 8.5cqw; }
+  & .card-to { color: var(--c-muted); font-weight: 500; }
+  & .card-title {
+    font-family: "Gowun Batang", "Nanum Myeongjo", serif;
+    font-size: clamp(22px, 6cqw, 26px);
+    line-height: 1.55;
+  }
+  & .card-message { font-size: 15px; line-height: 1.9; }
+  & .card-wish { border-top: 1px solid var(--c-ink); padding-top: 14px; }
+  & .wish-label { color: var(--c-muted); letter-spacing: 0; }
+  & .card-foot {
+    border-top: 0;
+    padding-top: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    text-align: right;
+  }
+}
+
+/* ==========================================================================
+   3. winter — 눈 내리는 창가
+   ========================================================================== */
+#flipCard[data-design="winter"] {
+  --snow: color-mix(in srgb, var(--c-muted) 42%, var(--c-bg));
+
+  &.theme-midnight { --snow: color-mix(in srgb, var(--c-ink) 62%, var(--c-bg)); }
+
+  & .card-face { border-radius: 14px; }
+
+  & .card-face--front { align-items: center; text-align: center; }
+
+  /* 눈: 타일 높이의 정수배만 이동해야 이음새가 없다 */
+  & .card-face--front::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle, var(--snow) 1.4px, transparent 2px),
+      radial-gradient(circle, var(--snow) 2.4px, transparent 3px),
+      radial-gradient(circle, var(--snow) 1px, transparent 1.6px);
+    background-size: 73px 91px, 131px 157px, 53px 67px;
+    background-position: 0 0, 37px 53px, 19px 11px;
+    animation: card-snow 22s linear infinite;
+  }
+
+  /* 미세 그레인 (글자 아래) */
+  & .card-face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  & .card-face--front::after { z-index: 0; }
+
+  & .cover-top { align-self: center; text-shadow: 0 0 6px var(--c-bg), 0 0 3px var(--c-bg); }
+
+  & .art-winter {
+    display: block;
+    position: relative;
+    z-index: 1;
+    width: min(56cqw, 232px);
+    margin: auto 0;
+    color: var(--c-accent-text);
+    /* 창에서 번지는 은은한 온기 */
+    background: radial-gradient(closest-side,
+      color-mix(in srgb, var(--c-accent) 24%, transparent), transparent);
+    box-shadow: 0 0 0 0 transparent;
+  }
+
+  & .cover-year-block { align-items: center; gap: 8px; text-shadow: 0 0 8px var(--c-bg), 0 0 3px var(--c-bg); }
+  & .cover-year {
+    font-size: clamp(54px, 18cqw, 78px);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--c-ink);
+  }
+  & .cover-bottom { text-align: left; text-shadow: 0 0 6px var(--c-bg), 0 0 3px var(--c-bg); }
+
+  & .card-title { font-family: "Gowun Batang", "Nanum Myeongjo", serif; line-height: 1.5; }
+  & .card-wish {
+    border: 1px solid var(--c-line);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+}
+
+@keyframes card-snow {
+  from { background-position: 0 0, 37px 53px, 19px 11px; }
+  to   { background-position: 0 182px, 37px 367px, 19px 279px; }
+}
+
+/* ==========================================================================
+   4. sheep — 구름 양 + 니트 띠
+   ========================================================================== */
+#flipCard[data-design="sheep"] {
+  --knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='11'%3E%3Cpath d='M2 2l5 6 5-6' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  & .card-face { border-radius: 18px; }
+
+  & .card-face--front {
+    align-items: center;
+    text-align: center;
+    padding-bottom: calc(var(--pad) + 36px);
+  }
+  & .card-face--front::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 33px;
+    background: var(--c-accent);
+    -webkit-mask: var(--knit) repeat;
+    mask: var(--knit) repeat;
+    pointer-events: none;
+  }
+
+  & .art-sheep {
+    display: block;
+    position: relative;
+    z-index: 1;
+    width: min(54cqw, 226px);
+    margin: auto 0;
+    color: var(--c-ink);
+  }
+  /* 밝은 테마에서 흰 몸통이 묻히지 않게 뒤에 색 원 */
+  & .art-sheep::before {
+    content: "";
+    position: absolute;
+    inset: -9%;
+    z-index: -1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--c-accent) 17%, var(--c-bg));
+  }
+
+  & .cover-year-block { align-items: center; gap: 8px; }
+  & .cover-year {
+    font-size: clamp(50px, 17cqw, 72px);
+    line-height: 1;
+    color: var(--c-accent-text);
+  }
+  & .cover-sub { color: var(--c-ink); }
+  & .cover-bottom { text-align: left; border-top: 2px dotted var(--c-line); }
+
+  & .card-face--back { padding-bottom: calc(var(--pad) + 26px); position: relative; }
+  & .card-face--back::after {
+    content: "";
+    position: absolute;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: 14px;
+    height: 11px;
+    background: var(--c-accent);
+    -webkit-mask: var(--knit) repeat-x;
+    mask: var(--knit) repeat-x;
+    pointer-events: none;
+  }
+  & .card-wish {
+    border: 0;
+    border-radius: 14px;
+    padding: 14px 16px;
+    background: color-mix(in srgb, var(--c-ink) 4%, var(--c-bg));
+  }
+  & .wish-label { color: var(--c-ink); }
+}
+
+/* ==========================================================================
+   5. poster — 스위스 그리드 20 / 27 + ¼ 동심원
+   ========================================================================== */
+#flipCard[data-design="poster"] {
+  & .card-face { border-radius: 2px; }
+  & .cover-top { color: var(--c-ink); }
+  & .cover-year-block { width: 100%; gap: 16px; }
+  & .cover-year {
+    display: grid;
+    grid-template-columns: 58% 42%;
+    font-family: "Archivo", Arial, sans-serif;
+    font-weight: 800;
+    font-size: min(42cqw, 184px);
+    line-height: 0.84;
+    letter-spacing: -0.06em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--c-ink);
+  }
+  & .cover-year > span { grid-column: 1; }
+  & .cover-year::after {
+    content: "";
+    grid-area: 2 / 2;
+    align-self: end;
+    width: 100%;
+    aspect-ratio: 1;
+    background: radial-gradient(circle farthest-side at 0 100%,
+      transparent 0 23.5%, var(--c-accent) 24% 39%,
+      transparent 39.5% 54%, var(--c-accent) 54.5% 70%,
+      transparent 70.5% 84%, var(--c-accent) 84.5% 99.5%,
+      transparent 100%);
+  }
+  & .cover-sub { color: var(--c-ink); font-size: 17px; font-weight: 700; }
+  & .cover-bottom { border-top: 4px solid var(--c-ink); padding-top: 14px; }
+
+  & .card-body-wrap { border-top: 4px solid var(--c-ink); padding-top: 18px; }
+  & .card-title { font-weight: 800; }
+  & .card-wish { border-top: 1px solid var(--c-ink); padding-top: 14px; }
+  & .card-foot { border-top: 4px solid var(--c-ink); padding-top: 14px; }
+}
+
+/* ==========================================================================
+   6. sunrise — 바우하우스 첫 해
+   ========================================================================== */
+#flipCard[data-design="sunrise"] {
+  & .card-face { border-radius: 4px; }
+  & .card-face--front { align-items: center; text-align: center; }
+  & .cover-top { align-self: flex-start; }
+  & .cover-year-block { width: 100%; align-items: center; gap: 12px; margin: auto 0; }
+
+  & .sun-art {
+    display: grid;
+    grid-template: 1fr 1fr / 1fr 1fr;
+    gap: 4px;
+    width: min(62cqw, 240px);
+    aspect-ratio: 1;
+    margin-bottom: 4px;
+  }
+  & .sun-art::before {
+    content: "";
+    grid-column: 1 / -1;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: var(--c-accent);
+  }
+  & .sun-art > i { display: block; background: var(--c-ink); }
+  & .sun-art > i:first-of-type { clip-path: polygon(0 100%, 58% 6%, 100% 100%); }
+  & .sun-art > i:last-of-type { clip-path: polygon(0 100%, 42% 28%, 100% 100%); }
+
+  & .cover-year {
+    font-family: "Archivo", var(--font-sans);
+    font-weight: 800;
+    font-size: clamp(64px, 23cqw, 100px);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    color: var(--c-ink);
+  }
+  & .cover-sub { color: var(--c-ink); }
+  & .cover-bottom { text-align: left; border-top: 2px solid var(--c-ink); }
+
+  & .card-to::before {
+    content: "";
+    display: inline-block;
+    width: 0.85em;
+    height: 0.85em;
+    margin-inline-end: 0.55em;
+    border-radius: 50%;
+    background: var(--c-accent);
+  }
+  & .card-wish { border-top: 2px dotted var(--c-ink); padding-top: 14px; }
+  & .card-foot { border-top: 2px solid var(--c-ink); }
+}
+
+/* ==========================================================================
+   7. ticket — 2026 → 2027 탑승권
+   ========================================================================== */
+#flipCard[data-design="ticket"] {
+  & .card-face { border-radius: 16px; }
+  & .card-face--front { align-items: stretch; gap: 16px; }
+
+  & .cover-top {
+    padding-bottom: 14px;
+    border-bottom: 3px double var(--c-ink);
+    color: var(--c-ink);
+    letter-spacing: 0.18em;
+  }
+  & .cover-year-block { margin: auto 0; gap: 12px; }
+  & .cover-route {
+    display: block;
+    font-family: "Archivo", var(--font-sans);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-muted);
+  }
+  & .cover-year {
+    font-family: "Archivo", var(--font-sans);
+    font-weight: 800;
+    font-size: clamp(84px, 31cqw, 138px);
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--c-accent-text);
+  }
+  & .cover-sub { color: var(--c-ink); }
+
+  /* 절취선 + 좌우 반원 노치 */
+  & :is(.cover-bottom, .card-bottom-group) {
+    position: relative;
+    padding-top: 24px;
+    border-top: 2px dashed var(--c-muted);
+  }
+  & :is(.cover-bottom, .card-bottom-group)::before,
+  & :is(.cover-bottom, .card-bottom-group)::after {
+    content: "";
+    position: absolute;
+    top: -14px;
+    width: 13px;
+    height: 26px;
+    background: var(--bg);
+    border: 1px solid var(--c-line);
+    pointer-events: none;
+  }
+  & :is(.cover-bottom, .card-bottom-group)::before {
+    left: calc(-1 * var(--pad) - 1px);
+    border-left-color: var(--bg);
+    border-radius: 0 999px 999px 0;
+  }
+  & :is(.cover-bottom, .card-bottom-group)::after {
+    right: calc(-1 * var(--pad) - 1px);
+    border-right-color: var(--bg);
+    border-radius: 999px 0 0 999px;
+  }
+
+  & .art-barcode {
+    display: block;
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 38px;
+    flex: 0 0 38px;
+    color: var(--c-ink);
+    overflow: hidden;
+  }
+  & .art-barcode > svg,
+  & svg.art-barcode { width: 100%; height: 100%; }
+
+  & .card-to {
+    padding-bottom: 12px;
+    border-bottom: 3px double var(--c-ink);
+    letter-spacing: 0.02em;
+  }
+  & .card-wish { border-top: 0; padding-top: 0; }
+  & .card-foot { border-top: 1px solid var(--c-line); }
+  & .card-date { font-family: "Archivo", var(--font-sans); }
+}
+
+/* ==========================================================================
+   8. stamp — 에어메일 · 우표 · 소인
+   ========================================================================== */
+#flipCard[data-design="stamp"] {
+  & .card-face {
+    border: 9px solid transparent;
+    border-radius: 4px;
+    background:
+      linear-gradient(var(--c-bg), var(--c-bg)) padding-box,
+      repeating-linear-gradient(-45deg,
+        var(--c-accent) 0 12px, var(--c-bg) 12px 19px,
+        var(--c-ink) 19px 31px, var(--c-bg) 31px 38px) border-box;
+  }
+  & .card-face--front,
+  & .card-face--back { --pad: clamp(18px, 6cqw, 28px); }
+
+  & .cover-top { max-width: calc(100% - 128px); line-height: 1.7; color: var(--c-ink); }
+
+  /* 톱니 우표 (84×96 = 12px 배수) */
+  & .stamp-badge {
+    display: block;
+    position: absolute;
+    top: var(--pad);
+    right: var(--pad);
+    z-index: 1;
+    width: 96px;
+    height: 108px;
+    padding: 8px;
+    background: var(--c-accent-text);
+    color: var(--c-bg);
+    -webkit-mask:
+      linear-gradient(black 0 0) content-box,
+      radial-gradient(circle, transparent 0 3.5px, black 4px) -6px -6px / 12px 12px;
+    mask:
+      linear-gradient(black 0 0) content-box,
+      radial-gradient(circle, transparent 0 3.5px, black 4px) -6px -6px / 12px 12px;
+  }
+  & .stamp-badge-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--c-bg);
+    font-family: "Archivo", var(--font-sans);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: center;
+  }
+  & .stamp-badge-inner svg { max-width: 100%; max-height: 100%; }
+
+  /* 우표 왼쪽 아래에 겹쳐 찍힌 소인 */
+  & .postmark-svg {
+    display: block;
+    position: absolute;
+    top: calc(var(--pad) + 66px);
+    right: calc(var(--pad) + 54px);
+    z-index: 2;
+    width: 108px;
+    color: var(--c-muted);
+    transform: rotate(-9deg);
+  }
+  & svg.postmark-svg { height: auto; }
+
+  & .cover-year-block { margin: auto 0 0; padding-top: 120px; gap: 14px; }
+  & .cover-year {
+    font-size: clamp(76px, 27cqw, 116px);
+    color: var(--c-ink);
+  }
+  & .cover-sub {
+    font-family: "Gowun Batang", "Nanum Myeongjo", serif;
+    font-size: 19px;
+    color: var(--c-ink);
+  }
+  /* 주소 줄 */
+  & .cover-bottom { margin-top: auto; border-top: 1px solid var(--c-ink); }
+
+  & .card-title { font-family: "Gowun Batang", "Nanum Myeongjo", serif; line-height: 1.5; }
+  & .card-message {
+    line-height: 1.82;
+  }
+  & .card-wish { border-top: 1px dashed var(--c-muted); }
+  & .card-foot { border-top: 1px solid var(--c-ink); }
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  #flipCard[data-design="winter"] .card-face--front::before { animation: none; }
+}
+
+/* ==========================================================================
+   Print — 뒷면 본문만 A5 1장 (장식 제거, 테마 색은 유지)
+   ========================================================================== */
+@media print {
+  #flipCard[data-design]:not([data-design="editorial"]) {
+    & .card-face--back {
+      padding: 16mm 14mm;
+      gap: 10mm;
+      border: 0;
+      border-radius: 0;
+      background: var(--c-bg);
+      box-shadow: none;
+      overflow: hidden;
+      break-inside: avoid;
+    }
+    & .card-face--back::before,
+    & .card-face--back::after,
+    & .card-bottom-group::before,
+    & .card-bottom-group::after { display: none; }
+    & .card-face--front::before { animation: none; }
+    & .card-title { font-size: 19pt; }
+    & .card-message { font-size: 11pt; line-height: 1.75; }
+  }
+}

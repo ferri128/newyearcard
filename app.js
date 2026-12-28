@@ -45,6 +45,17 @@
   };
 
   const VALID_THEMES = new Set(["white", "butter", "forest", "midnight"]);
+  const VALID_DESIGNS = new Set([
+    "editorial",
+    "headline",
+    "sentence",
+    "winter",
+    "sheep",
+    "poster",
+    "sunrise",
+    "ticket",
+    "stamp",
+  ]);
   /* Contrasting paper confetti tones (avoid matching card background) */
   const THEME_CONFETTI = {
     white: ["#c0512f", "#d6a756", "#1c1a17", "#6f8e82"],
@@ -59,6 +70,7 @@
 
   const DEFAULT_STATE = {
     theme: "white",
+    design: "editorial",
     to: PRESETS.warm.to,
     subline: PRESETS.warm.subline,
     title: PRESETS.warm.title,
@@ -174,6 +186,7 @@
 
   function applySafeCard(data) {
     state.theme = VALID_THEMES.has(data.theme) ? data.theme : DEFAULT_STATE.theme;
+    state.design = VALID_DESIGNS.has(data.design) ? data.design : DEFAULT_STATE.design;
     state.to = typeof data.to === "string" ? data.to : DEFAULT_STATE.to;
     state.subline = typeof data.subline === "string" ? data.subline : DEFAULT_STATE.subline;
     state.title = typeof data.title === "string" ? data.title : DEFAULT_STATE.title;
@@ -197,11 +210,15 @@
     document.querySelectorAll("[data-theme]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.theme === state.theme);
     });
+    document.querySelectorAll(".design-btn").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.design === state.design);
+    });
   }
 
   function render() {
     const flipped = elFlipCard.classList.contains("is-flipped");
     elFlipCard.className = `flip-card theme-${state.theme}${flipped ? " is-flipped" : ""}`;
+    elFlipCard.dataset.design = state.design;
 
     elCardTo.textContent = state.to;
     renderLines(elCardTitle, state.title);
@@ -387,6 +404,7 @@
 
   function setMode(mode) {
     cancelConfetti();
+    delete document.body.dataset.previewFront;
     document.body.dataset.mode = mode;
     document.body.dataset.recipient = isSharedRecipient ? "true" : "false";
 
@@ -447,6 +465,11 @@
   });
 
   elCoverFace.addEventListener("click", () => {
+    if (document.body.dataset.previewFront === "true") {
+      delete document.body.dataset.previewFront;
+      syncFaceAccessibility(false, "builder");
+      return;
+    }
     if (document.body.dataset.mode !== "view") return;
     flipToMessage();
   });
@@ -609,6 +632,22 @@
     });
   });
 
+  document.querySelectorAll(".design-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.design;
+      if (!VALID_DESIGNS.has(next)) return;
+      state.design = next;
+      document.body.dataset.previewFront = "true";
+      invalidateShareLink();
+      syncInputs();
+      render();
+      elCoverFace.inert = false;
+      elCoverFace.removeAttribute("aria-hidden");
+      elCardFaceBack.inert = true;
+      elCardFaceBack.setAttribute("aria-hidden", "true");
+    });
+  });
+
   [
     ["to", inputs.to],
     ["subline", inputs.subline],
@@ -620,6 +659,10 @@
   ].forEach(([key, el]) => {
     el.addEventListener("input", () => {
       state[key] = el.value;
+      if (key === "title" || key === "message" || key === "wish" || key === "date") {
+        delete document.body.dataset.previewFront;
+        syncFaceAccessibility(false, "builder");
+      }
       invalidateShareLink();
       render();
     });

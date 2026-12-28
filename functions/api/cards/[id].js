@@ -1,6 +1,7 @@
 // GET /api/cards/:id — 짧은 ID로 저장된 신년 카드 조회 (기존 6자리~신규 8자리 호환)
 
 const ID_PATTERN = /^[2-9a-hj-km-np-z]{6,10}$/;
+const VALID_DESIGNS = new Set(["editorial", "headline", "sentence", "winter", "sheep", "poster", "sunrise", "ticket", "stamp"]);
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -46,6 +47,7 @@ export async function onRequestGet(context) {
     const showWish = typeof parsed.showWish === "boolean" ? parsed.showWish : true;
     const card = {
       theme: parsed.theme,
+      design: VALID_DESIGNS.has(parsed.design) ? parsed.design : "editorial",
       to: parsed.to,
       subline: parsed.subline,
       title: parsed.title,
