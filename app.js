@@ -203,7 +203,10 @@
     elCard.classList.remove("is-hidden");
   }
 
+  let isOpeningCover = false;
+
   function showCover() {
+    isOpeningCover = false;
     elCoverCard.classList.remove("is-opening");
     elCoverOverlay.classList.remove("is-closing");
     elCoverOverlay.hidden = false;
@@ -291,8 +294,8 @@
       applySafeCard(data.card);
       syncInputs();
       render();
-      hideStatus();
       setMode("view");
+      hideStatus();
     } catch (err) {
       showStatus(err.message || "카드를 찾을 수 없거나 만료되었습니다.", true);
     }
@@ -300,10 +303,14 @@
 
   // Events
   elCoverCard.addEventListener("click", () => {
+    if (isOpeningCover) return;
+    isOpeningCover = true;
     elCoverCard.classList.add("is-opening");
     setTimeout(() => {
+      if (!isOpeningCover) return;
       elCoverOverlay.classList.add("is-closing");
       setTimeout(() => {
+        if (!isOpeningCover) return;
         elCoverOverlay.hidden = true;
       }, 320);
     }, 180);
