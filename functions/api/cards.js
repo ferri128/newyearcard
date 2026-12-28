@@ -13,6 +13,7 @@ function json(data, status = 200) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
@@ -29,7 +30,8 @@ function generateId() {
 
 function cleanText(value, maxLen, fallback = "") {
   if (typeof value !== "string") return fallback;
-  return value.trim().slice(0, maxLen);
+  // HTML maxlength와 같은 UTF-16 기준을 쓰되 잘린 이모지의 상위 서로게이트는 제외한다.
+  return value.trim().slice(0, maxLen).replace(/[\uD800-\uDBFF]$/, "");
 }
 
 export async function onRequestPost(context) {
@@ -42,19 +44,26 @@ export async function onRequestPost(context) {
     );
   }
 
-  let rawText;
+  // Content-Length가 없는 요청도 한도를 넘는 즉시 읽기를 중단한다.
+  const bytes = new Uint8Array(MAX_BODY_BYTES);
+  let size = 0;
   try {
-    rawText = await request.text();
+    if (request.body) {
+      for await (const chunk of request.body) {
+        if (size + chunk.byteLength > MAX_BODY_BYTES) {
+          return json({ error: "카드 내용이 너무 깁니다." }, 413);
+        }
+        bytes.set(chunk, size);
+        size += chunk.byteLength;
+      }
+    }
   } catch {
     return json({ error: "요청 본문을 읽지 못했습니다." }, 400);
   }
 
-  if (rawText.length > MAX_BODY_BYTES) {
-    return json({ error: "카드 내용이 너무 깁니다." }, 413);
-  }
-
   let body;
   try {
+    const rawText = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, size));
     body = JSON.parse(rawText);
   } catch {
     return json({ error: "올바른 JSON 요청이 아닙니다." }, 400);
@@ -85,12 +94,16 @@ export async function onRequestPost(context) {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const id = generateId();
     const key = `card:${id}`;
-    const existing = await env.CARDS_KV.get(key);
-    if (existing !== null) continue;
+    try {
+      const existing = await env.CARDS_KV.get(key);
+      if (existing !== null) continue;
 
-    await env.CARDS_KV.put(key, JSON.stringify(card), {
-      expirationTtl: TTL_SECONDS,
-    });
+      await env.CARDS_KV.put(key, JSON.stringify(card), {
+        expirationTtl: TTL_SECONDS,
+      });
+    } catch {
+      return json({ error: "카드를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
+    }
 
     const origin = new URL(request.url).origin;
     return json({ id, url: `${origin}/c/${id}` }, 201);

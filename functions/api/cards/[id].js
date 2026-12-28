@@ -8,6 +8,7 @@ function json(data, status = 200) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
@@ -27,13 +28,21 @@ export async function onRequestGet(context) {
     );
   }
 
-  const raw = await env.CARDS_KV.get(`card:${id}`);
-  if (!raw) {
+  let raw;
+  try {
+    raw = await env.CARDS_KV.get(`card:${id}`);
+  } catch {
+    return json({ error: "카드를 조회하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
+  }
+  if (raw === null) {
     return json({ error: "카드를 찾을 수 없거나 보관 기간이 만료되었습니다." }, 404);
   }
 
   try {
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "카드 데이터 형식이 올바르지 않습니다." }, 500);
+    }
     const showWish = typeof parsed.showWish === "boolean" ? parsed.showWish : true;
     const card = {
       theme: parsed.theme,

@@ -198,6 +198,14 @@ body[data-recipient="true"] .topbar {
   background: var(--accent);
 }
 
+.btn-mini--accent {
+  background: var(--accent);
+}
+
+.btn-mini--accent:hover {
+  background: var(--ink);
+}
+
 /* ==========================================================================
    Main Layout
    ========================================================================== */
@@ -302,6 +310,18 @@ body[data-mode="view"] .panel {
 /* ==========================================================================
    3D Postcard Flip Scene
    ========================================================================== */
+@media (min-width: 901px) {
+  body[data-mode="builder"] .canvas {
+    justify-content: flex-start;
+    padding-top: 48px;
+  }
+
+  body[data-mode="builder"] .card-scene {
+    position: sticky;
+    top: 96px;
+  }
+}
+
 .card-scene {
   width: min(100%, 440px);
   perspective: 1200px;
@@ -930,7 +950,14 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
     gap: 8px;
   }
 
+  .btn-text,
+  .chip,
+  .theme-btn {
+    min-height: 40px;
+  }
+
   .btn-primary {
+    min-height: 40px;
     padding: 8px 14px;
     font-size: 12.5px;
   }

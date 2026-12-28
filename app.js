@@ -65,7 +65,7 @@
     message: PRESETS.warm.message,
     wish: PRESETS.warm.wish,
     showWish: true,
-    from: "From. 민수",
+    from: "",
     date: "2027. 01. 01",
   };
 
@@ -109,6 +109,7 @@
   const elShareResult = $("shareResult");
   const elShareUrlInput = $("shareUrlInput");
   const elShareOpenLink = $("shareOpenLink");
+  const elBtnNativeShare = $("btnNativeShare");
   const elToast = $("toast");
 
   const inputs = {
@@ -359,6 +360,7 @@
     elCoverFace.style.transform = "";
     elFlipCard.classList.remove("is-flipped");
     elBtnReplayCover.classList.add("is-hidden");
+    elBtnMakeOwn.classList.add("is-hidden");
     syncFaceAccessibility(false, "view");
   }
 
@@ -367,6 +369,9 @@
     elCoverFace.style.transform = "";
     elFlipCard.classList.add("is-flipped");
     elBtnReplayCover.classList.remove("is-hidden");
+    if (isSharedRecipient) {
+      elBtnMakeOwn.classList.remove("is-hidden");
+    }
     syncFaceAccessibility(true, "view");
 
     if (!hasFiredConfetti) {
@@ -388,7 +393,7 @@
     if (mode === "view") {
       hasFiredConfetti = false;
       elBtnToggleMode.textContent = "편집하기";
-      elBtnMakeOwn.classList.toggle("is-hidden", !isSharedRecipient);
+      elBtnMakeOwn.classList.add("is-hidden");
       showFrontCover();
     } else {
       elBtnToggleMode.textContent = "미리보기";
@@ -463,6 +468,13 @@
       return;
     }
 
+    if (!state.from.trim()) {
+      showToast("보내는 사람 이름을 입력해 주세요.");
+      if (document.body.dataset.mode === "view") setMode("builder");
+      inputs.from.focus();
+      return;
+    }
+
     const reqVersion = editVersion;
     const payload = {
       ...state,
@@ -491,6 +503,12 @@
       elShareUrlInput.value = data.url;
       elShareOpenLink.href = data.url;
       elShareResult.classList.remove("is-hidden");
+      elBtnNativeShare.classList.toggle("is-hidden", !navigator.share);
+
+      if (document.body.dataset.mode === "view") {
+        setMode("builder");
+      }
+      elShareResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
       const copied = await copyText(data.url);
       showToast(
@@ -553,6 +571,20 @@
     if (!url) return;
     const copied = await copyText(url);
     showToast(copied ? "링크를 복사했어요!" : "주소를 직접 선택해 복사해 주세요.");
+  });
+
+  elBtnNativeShare.addEventListener("click", async () => {
+    const url = elShareUrlInput.value;
+    if (!url || !navigator.share) return;
+    try {
+      await navigator.share({
+        title: `${state.from || "2027 신년 카드"}`,
+        text: "눌러서 새해 인사를 확인해 보세요.",
+        url,
+      });
+    } catch {
+      // User cancelled share sheet
+    }
   });
 
   document.querySelectorAll(".chip").forEach((btn) => {
