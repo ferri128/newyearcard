@@ -6,4 +6,4 @@ pages_build_output_dir = "."
 
 [[kv_namespaces]]
 binding = "CARDS_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "0f13a5b97dc34c97bc01ea50d7260b88"
