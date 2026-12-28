@@ -1,9 +1,10 @@
-// POST /api/cards — 새 신년 카드 저장 후 짧은 6자리 링크 ID 반환
+// POST /api/cards — 새 신년 카드 저장 후 짧은 링크 ID 반환
 
-const VALID_THEMES = new Set(["white", "butter", "midnight"]);
+const VALID_THEMES = new Set(["white", "butter", "forest", "midnight"]);
 const ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"; // 혼동 문자(0,1,i,l,o) 제외
-const ID_LENGTH = 6;
+const ID_LENGTH = 8;
 const MAX_ATTEMPTS = 6;
+const MAX_BODY_BYTES = 4096;
 const TTL_SECONDS = 60 * 60 * 24 * 365; // 1년 보관
 
 function json(data, status = 200) {
@@ -41,25 +42,37 @@ export async function onRequestPost(context) {
     );
   }
 
+  let rawText;
+  try {
+    rawText = await request.text();
+  } catch {
+    return json({ error: "요청 본문을 읽지 못했습니다." }, 400);
+  }
+
+  if (rawText.length > MAX_BODY_BYTES) {
+    return json({ error: "카드 내용이 너무 깁니다." }, 413);
+  }
+
   let body;
   try {
-    body = await request.json();
+    body = JSON.parse(rawText);
   } catch {
     return json({ error: "올바른 JSON 요청이 아닙니다." }, 400);
   }
 
-  if (!body || typeof body !== "object") {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
     return json({ error: "카드 데이터가 비어 있습니다." }, 400);
   }
 
+  const showWish = typeof body.showWish === "boolean" ? body.showWish : true;
   const card = {
     theme: VALID_THEMES.has(body.theme) ? body.theme : "white",
     to: cleanText(body.to, 32, "To. 소중한 사람에게"),
     subline: cleanText(body.subline, 28, "올해도 잘 부탁해요"),
     title: cleanText(body.title, 60),
     message: cleanText(body.message, 280),
-    wish: cleanText(body.wish, 60),
-    showWish: typeof body.showWish === "boolean" ? body.showWish : true,
+    wish: showWish ? cleanText(body.wish, 60) : "",
+    showWish,
     from: cleanText(body.from, 28),
     date: cleanText(body.date, 20, "2027. 01. 01"),
     createdAt: new Date().toISOString(),

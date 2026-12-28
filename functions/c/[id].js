@@ -1,6 +1,6 @@
 // GET /c/:id — /c/<id> 접속 시 index.html 반환 + 동적 OG 미리보기 태그 주입
 
-const ID_PATTERN = /^[2-9a-hj-km-np-z]{6}$/;
+const ID_PATTERN = /^[2-9a-hj-km-np-z]{6,10}$/;
 
 function escapeAttr(str) {
   return String(str || "")
@@ -14,11 +14,18 @@ export async function onRequestGet(context) {
   const { request, params, env } = context;
   const id = typeof params?.id === "string" ? params.id.toLowerCase() : "";
 
-  const assetRes = await env.ASSETS.fetch(new URL("/index.html", request.url));
+  const assetRes = await env.ASSETS.fetch(new URL("/", request.url));
+  if (!assetRes.ok) {
+    return new Response("카드를 불러오지 못했습니다.", {
+      status: 502,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
+
   let html = await assetRes.text();
 
   // /c/<id> 하위 경로에서도 styles.css, app.js가 루트에서 로드되도록 base 지정
-  html = html.replace("<head>", '<head>\n  <base href="/" />');
+  html = html.replace("<head>", () => '<head>\n  <base href="/" />');
 
   if (ID_PATTERN.test(id) && env.CARDS_KV) {
     try {
@@ -35,15 +42,15 @@ export async function onRequestGet(context) {
         html = html
           .replace(
             /<meta property="og:title" content="[^"]*"\s*\/?>/,
-            `<meta property="og:title" content="${escapeAttr(title)}" />`
+            () => `<meta property="og:title" content="${escapeAttr(title)}" />`
           )
           .replace(
             /<meta property="og:description" content="[^"]*"\s*\/?>/,
-            `<meta property="og:description" content="${escapeAttr(desc)}" />`
+            () => `<meta property="og:description" content="${escapeAttr(desc)}" />`
           )
           .replace(
             /<title>[^<]*<\/title>/,
-            `<title>${escapeAttr(title)}</title>`
+            () => `<title>${escapeAttr(title)}</title>`
           );
       }
     } catch {

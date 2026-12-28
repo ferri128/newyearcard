@@ -17,7 +17,10 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body data-mode="builder">
-  <!-- Clean Top Bar -->
+  <!-- Lightweight one-shot celebration confetti layer -->
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Clean Top Bar (hidden on recipient shared links) -->
   <header class="topbar">
     <div class="brand">
       <span class="brand-year">2027</span>
@@ -39,37 +42,52 @@
         <button type="button" id="btnStatusHome" class="btn-ghost is-hidden">새 카드 만들기</button>
       </div>
 
-      <article id="card" class="card theme-white" aria-live="polite">
-        <div class="card-head">
-          <div class="card-greeting-tag">Happy New Year</div>
-          <div class="card-badge" aria-hidden="true">✦</div>
-        </div>
+      <!-- 3D Flip Scene (pointer events bound here so tilted edge never flickers) -->
+      <div id="cardScene" class="card-scene">
+        <div id="flipCard" class="flip-card theme-white">
+          <!-- Front Face: Pure minimalist 2027 postcard cover -->
+          <button type="button" id="coverFace" class="card-face card-face--front" aria-label="눌러서 신년 카드 열기">
+            <span class="cover-glare" aria-hidden="true"></span>
+            <span class="cover-top">Happy New Year</span>
+            <span class="cover-year-block">
+              <span class="cover-year">2027</span>
+              <span class="cover-sub" id="coverSubline">올해도 잘 부탁해요</span>
+            </span>
+            <span class="cover-bottom">
+              <span class="cover-meta">
+                <strong id="coverTo">To. 소중한 사람에게</strong>
+                <span id="coverFrom">From. 민수</span>
+              </span>
+              <span class="cover-cta">눌러서 열기</span>
+            </span>
+          </button>
 
-        <div class="card-year-wrap">
-          <div class="card-year">2027</div>
-          <div class="card-subline" id="cardSubline">올해도 잘 부탁해요</div>
-        </div>
+          <!-- Back Face: Clean letter side (no duplicated hero 2027) -->
+          <article id="card" class="card-face card-face--back" aria-live="polite">
+            <div class="card-body-wrap">
+              <p class="card-to reveal-item" id="cardTo">To. 소중한 사람에게</p>
+              <h2 class="card-title reveal-item" id="cardTitle">따뜻하고 기분 좋은 일만<br />가득한 한 해가 되길 바라요</h2>
+              <p class="card-message reveal-item" id="cardMessage">지난 한 해 동안 함께 웃고 고마웠던 순간들이 정말 많았어요. 2027년에는 바라던 일들이 하나씩 기분 좋게 이루어지고, 매일이 조금 더 가볍고 행복했으면 좋겠습니다.</p>
+            </div>
 
-        <div class="card-body-wrap">
-          <p class="card-to" id="cardTo">To. 소중한 사람에게</p>
-          <h2 class="card-title" id="cardTitle">따뜻하고 기분 좋은 일만<br />가득한 한 해가 되길 바라요</h2>
-          <p class="card-message" id="cardMessage">지난 한 해 동안 함께 웃고 고마웠던 순간들이 정말 많았어요. 2027년에는 바라던 일들이 하나씩 기분 좋게 이루어지고, 매일이 조금 더 가볍고 행복했으면 좋겠습니다.</p>
-        </div>
+            <div class="card-bottom-group">
+              <div class="card-wish reveal-item" id="cardWishWrap">
+                <span class="wish-label">새해 소원</span>
+                <span class="wish-text" id="cardWish">건강하고, 자주 웃고, 하고 싶은 일 다 해보기!</span>
+              </div>
 
-        <div class="card-wish" id="cardWishWrap">
-          <span class="wish-label">2027 WISH</span>
-          <span class="wish-text" id="cardWish">건강하고, 자주 웃고, 하고 싶은 일 다 해보기!</span>
+              <footer class="card-foot reveal-item">
+                <span class="card-from" id="cardFrom">From. 민수</span>
+                <span class="card-date" id="cardDate">2027. 01. 01</span>
+              </footer>
+            </div>
+          </article>
         </div>
-
-        <footer class="card-foot">
-          <span class="card-from" id="cardFrom">From. 민수</span>
-          <span class="card-date" id="cardDate">2027. 01. 01</span>
-        </footer>
-      </article>
+      </div>
 
       <div class="canvas-actions">
-        <button type="button" id="btnReplayCover" class="btn-ghost is-hidden">커버 다시 보기</button>
-        <button type="button" id="btnMakeOwn" class="btn-text is-hidden">나도 카드 만들기</button>
+        <button type="button" id="btnReplayCover" class="btn-ghost is-hidden">앞면 보기</button>
+        <button type="button" id="btnMakeOwn" class="btn-text is-hidden">새 카드 만들기</button>
       </div>
     </section>
 
@@ -101,11 +119,15 @@
         <div class="theme-picker" role="group" aria-label="카드 테마">
           <button type="button" class="theme-btn is-active" data-theme="white">
             <span class="dot dot-white" aria-hidden="true"></span>
-            화이트
+            코튼
           </button>
           <button type="button" class="theme-btn" data-theme="butter">
             <span class="dot dot-butter" aria-hidden="true"></span>
             버터
+          </button>
+          <button type="button" class="theme-btn" data-theme="forest">
+            <span class="dot dot-forest" aria-hidden="true"></span>
+            포레스트
           </button>
           <button type="button" class="theme-btn" data-theme="midnight">
             <span class="dot dot-midnight" aria-hidden="true"></span>
@@ -123,7 +145,7 @@
         </label>
 
         <label class="field">
-          <span>짧은 한마디 (숫자 아래)</span>
+          <span>앞면 한마디 (숫자 아래)</span>
           <input type="text" id="inputSubline" maxlength="28" value="올해도 잘 부탁해요" />
         </label>
 
@@ -162,26 +184,10 @@
       </div>
 
       <p class="panel-note">
-        <strong>짧은 링크 만들기</strong>를 누르면 <code>/c/xxxxxx</code> 형태의 짧은 공유 주소가 발급됩니다. (Cloudflare Pages + KV 연결 후 실제 링크 발급 가능)
+        <strong>짧은 링크 만들기</strong>를 누르면 <code>/c/xxxxxxxx</code> 형태의 짧은 공유 주소가 발급됩니다.
       </p>
     </aside>
   </main>
-
-  <!-- Modern Cover Overlay (Recipient first view) -->
-  <div id="coverOverlay" class="cover-overlay" role="dialog" aria-modal="true" aria-label="2027 신년 카드 커버" hidden>
-    <div class="cover-wrap">
-      <button type="button" id="coverCard" class="cover-card theme-white" aria-label="카드 열어보기">
-        <span class="cover-top">Happy New Year</span>
-        <span class="cover-year">2027</span>
-        <span class="cover-meta">
-          <strong id="coverTo">To. 소중한 사람에게</strong>
-          <span id="coverFrom">From. 민수</span>
-        </span>
-        <span class="cover-cta">눌러서 카드 열기 →</span>
-      </button>
-      <button type="button" id="btnEditFromCover" class="btn-text cover-edit">나도 카드 만들기</button>
-    </div>
-  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

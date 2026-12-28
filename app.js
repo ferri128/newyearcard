@@ -44,8 +44,18 @@
     },
   };
 
-  const VALID_THEMES = new Set(["white", "butter", "midnight"]);
-  const CARD_PATH_RE = /^\/c\/([2-9a-hj-km-np-z]{6})\/?$/i;
+  const VALID_THEMES = new Set(["white", "butter", "forest", "midnight"]);
+  /* Contrasting paper confetti tones (avoid matching card background) */
+  const THEME_CONFETTI = {
+    white: ["#c0512f", "#d6a756", "#1c1a17", "#6f8e82"],
+    butter: ["#c84f30", "#2f5b4f", "#231f1a", "#e0a53f"],
+    forest: ["#2f5b4f", "#c0512f", "#d6a756", "#31423a"],
+    midnight: ["#f4c95d", "#e8785c", "#9ec1ff", "#f4f5f7"],
+  };
+
+  const CARD_PATH_RE = /^\/c\/([2-9a-hj-km-np-z]{6,10})\/?$/i;
+  const REDUCED_MOTION =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const DEFAULT_STATE = {
     theme: "white",
@@ -61,17 +71,25 @@
 
   const state = { ...DEFAULT_STATE };
   let isSharedRecipient = false;
+  let editVersion = 0;
+  let loadController = null;
   let toastTimer = null;
+  let confettiTimer = null;
+  let confettiRaf = null;
+  let hasFiredConfetti = false;
 
   const $ = (id) => document.getElementById(id);
 
-  const elCard = $("card");
+  const elCardScene = $("cardScene");
+  const elFlipCard = $("flipCard");
+  const elCoverFace = $("coverFace");
+  const elCardFaceBack = $("card");
   const elStatusBox = $("statusBox");
   const elStatusText = $("statusText");
   const elBtnStatusHome = $("btnStatusHome");
+  const elConfettiCanvas = $("confettiCanvas");
 
   const elCardTo = $("cardTo");
-  const elCardSubline = $("cardSubline");
   const elCardTitle = $("cardTitle");
   const elCardMessage = $("cardMessage");
   const elCardWishWrap = $("cardWishWrap");
@@ -79,10 +97,10 @@
   const elCardFrom = $("cardFrom");
   const elCardDate = $("cardDate");
 
-  const elCoverOverlay = $("coverOverlay");
-  const elCoverCard = $("coverCard");
   const elCoverTo = $("coverTo");
+  const elCoverSubline = $("coverSubline");
   const elCoverFrom = $("coverFrom");
+
   const elBtnToggleMode = $("btnToggleMode");
   const elBtnCreateLink = $("btnCreateLink");
   const elBtnReplayCover = $("btnReplayCover");
@@ -147,14 +165,20 @@
       });
   }
 
+  function invalidateShareLink() {
+    editVersion += 1;
+    elShareResult.classList.add("is-hidden");
+    elShareUrlInput.value = "";
+  }
+
   function applySafeCard(data) {
     state.theme = VALID_THEMES.has(data.theme) ? data.theme : DEFAULT_STATE.theme;
     state.to = typeof data.to === "string" ? data.to : DEFAULT_STATE.to;
     state.subline = typeof data.subline === "string" ? data.subline : DEFAULT_STATE.subline;
     state.title = typeof data.title === "string" ? data.title : DEFAULT_STATE.title;
     state.message = typeof data.message === "string" ? data.message : DEFAULT_STATE.message;
-    state.wish = typeof data.wish === "string" ? data.wish : DEFAULT_STATE.wish;
     state.showWish = typeof data.showWish === "boolean" ? data.showWish : DEFAULT_STATE.showWish;
+    state.wish = state.showWish && typeof data.wish === "string" ? data.wish : "";
     state.from = typeof data.from === "string" ? data.from : DEFAULT_STATE.from;
     state.date = typeof data.date === "string" ? data.date : DEFAULT_STATE.date;
   }
@@ -175,11 +199,10 @@
   }
 
   function render() {
-    elCard.className = `card theme-${state.theme}`;
-    elCoverCard.className = `cover-card theme-${state.theme}`;
+    const flipped = elFlipCard.classList.contains("is-flipped");
+    elFlipCard.className = `flip-card theme-${state.theme}${flipped ? " is-flipped" : ""}`;
 
     elCardTo.textContent = state.to;
-    elCardSubline.textContent = state.subline;
     renderLines(elCardTitle, state.title);
     elCardMessage.textContent = state.message;
     elCardWish.textContent = state.wish;
@@ -188,11 +211,12 @@
     elCardDate.textContent = state.date;
 
     elCoverTo.textContent = state.to || "Happy New Year";
+    elCoverSubline.textContent = state.subline || "";
     elCoverFrom.textContent = state.from || "";
   }
 
   function showStatus(text, showHomeBtn = false) {
-    elCard.classList.add("is-hidden");
+    elCardScene.classList.add("is-hidden");
     elStatusBox.classList.remove("is-hidden");
     elStatusText.textContent = text;
     elBtnStatusHome.classList.toggle("is-hidden", !showHomeBtn);
@@ -200,35 +224,195 @@
 
   function hideStatus() {
     elStatusBox.classList.add("is-hidden");
-    elCard.classList.remove("is-hidden");
+    elCardScene.classList.remove("is-hidden");
   }
 
-  let isOpeningCover = false;
+  /* ---------- Accessibility sync for 3D flip faces ---------- */
+  function syncFaceAccessibility(isFlipped, mode) {
+    if (mode === "builder") {
+      elCoverFace.inert = true;
+      elCoverFace.setAttribute("aria-hidden", "true");
+      elCardFaceBack.inert = false;
+      elCardFaceBack.removeAttribute("aria-hidden");
+      return;
+    }
+    elCoverFace.inert = isFlipped;
+    elCoverFace.setAttribute("aria-hidden", String(isFlipped));
+    elCardFaceBack.inert = !isFlipped;
+    elCardFaceBack.setAttribute("aria-hidden", String(!isFlipped));
+  }
 
-  function showCover() {
-    isOpeningCover = false;
-    elCoverCard.classList.remove("is-opening");
-    elCoverOverlay.classList.remove("is-closing");
-    elCoverOverlay.hidden = false;
+  /* ---------- Refresh-rate independent 1-shot upward paper confetti ---------- */
+  function cancelConfetti() {
+    if (confettiTimer) {
+      clearTimeout(confettiTimer);
+      confettiTimer = null;
+    }
+    if (confettiRaf) {
+      cancelAnimationFrame(confettiRaf);
+      confettiRaf = null;
+    }
+    if (elConfettiCanvas) {
+      const ctx = elConfettiCanvas.getContext("2d");
+      ctx.clearRect(0, 0, elConfettiCanvas.width, elConfettiCanvas.height);
+    }
+  }
+
+  function fireConfetti() {
+    if (REDUCED_MOTION || !elConfettiCanvas) return;
+    cancelConfetti();
+
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    elConfettiCanvas.width = w * dpr;
+    elConfettiCanvas.height = h * dpr;
+
+    const ctx = elConfettiCanvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const palette = THEME_CONFETTI[state.theme] || THEME_CONFETTI.white;
+    const originX = w / 2;
+    const originY = Math.max(h * 0.42, 200);
+
+    // Upward fan (-150deg to -30deg) so it feels like a warm toast, not a ring explosion
+    const pieces = Array.from({ length: 28 }, (_, i) => {
+      const spread = -Math.PI * (0.17 + Math.random() * 0.66);
+      const speed = 5.2 + Math.random() * 5.8;
+      return {
+        x: originX + (Math.random() - 0.5) * 40,
+        y: originY,
+        vx: Math.cos(spread) * speed,
+        vy: Math.sin(spread) * speed - 1.5,
+        size: 6 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.16,
+        flip: Math.random() * Math.PI * 2,
+        vflip: 0.08 + Math.random() * 0.12,
+        color: palette[i % palette.length],
+        alpha: 0.94,
+        circle: i % 5 === 0,
+      };
+    });
+
+    let last = performance.now();
+    let elapsed = 0;
+
+    function tick(now) {
+      const dt = Math.min((now - last) / 16.67, 2);
+      last = now;
+      elapsed += dt;
+
+      if (window.innerWidth !== w || window.innerHeight !== h) {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        elConfettiCanvas.width = w * dpr;
+        elConfettiCanvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      ctx.clearRect(0, 0, w, h);
+
+      let alive = 0;
+      for (const p of pieces) {
+        p.vy += 0.16 * dt;
+        p.vx *= Math.pow(0.986, dt);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vrot * dt;
+        p.flip += p.vflip * dt;
+        if (elapsed > 42) p.alpha -= 0.02 * dt;
+        if (p.alpha <= 0) continue;
+        alive += 1;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(1, Math.cos(p.flip));
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        if (p.circle) {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        }
+        ctx.restore();
+      }
+
+      if (alive > 0 && elapsed < 160) {
+        confettiRaf = requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        confettiRaf = null;
+      }
+    }
+
+    confettiRaf = requestAnimationFrame(tick);
+  }
+
+  /* ---------- Mode & 3D Flip Controls ---------- */
+  function showFrontCover() {
+    cancelConfetti();
+    elCoverFace.style.transform = "";
+    elFlipCard.classList.remove("is-flipped");
+    elBtnReplayCover.classList.add("is-hidden");
+    syncFaceAccessibility(false, "view");
+  }
+
+  function flipToMessage() {
+    if (elFlipCard.classList.contains("is-flipped")) return;
+    elCoverFace.style.transform = "";
+    elFlipCard.classList.add("is-flipped");
+    elBtnReplayCover.classList.remove("is-hidden");
+    syncFaceAccessibility(true, "view");
+
+    if (!hasFiredConfetti) {
+      hasFiredConfetti = true;
+      confettiTimer = setTimeout(() => {
+        confettiTimer = null;
+        if (document.body.dataset.mode === "view" && elFlipCard.classList.contains("is-flipped")) {
+          fireConfetti();
+        }
+      }, 520);
+    }
   }
 
   function setMode(mode) {
+    cancelConfetti();
     document.body.dataset.mode = mode;
+    document.body.dataset.recipient = isSharedRecipient ? "true" : "false";
+
     if (mode === "view") {
-      elBtnToggleMode.textContent = isSharedRecipient ? "나도 만들기" : "편집하기";
-      elBtnReplayCover.classList.remove("is-hidden");
+      hasFiredConfetti = false;
+      elBtnToggleMode.textContent = "편집하기";
       elBtnMakeOwn.classList.toggle("is-hidden", !isSharedRecipient);
-      showCover();
+      showFrontCover();
     } else {
       elBtnToggleMode.textContent = "미리보기";
       elBtnReplayCover.classList.add("is-hidden");
       elBtnMakeOwn.classList.add("is-hidden");
-      elCoverOverlay.hidden = true;
+      elCoverFace.style.transform = "";
+      elFlipCard.classList.remove("is-flipped");
+      syncFaceAccessibility(false, "builder");
     }
   }
 
   function goHomeBuilder() {
+    if (loadController) {
+      loadController.abort();
+      loadController = null;
+    }
+    const wasRecipient = isSharedRecipient;
     isSharedRecipient = false;
+    if (wasRecipient) {
+      Object.assign(state, DEFAULT_STATE);
+      syncInputs();
+      render();
+      invalidateShareLink();
+    }
     hideStatus();
     if (location.protocol !== "file:") {
       history.replaceState(null, "", "/");
@@ -236,6 +420,38 @@
     setMode("builder");
   }
 
+  /* ---------- Subtle 3D Tilt & Foil Glare bound to stable #cardScene ---------- */
+  elCardScene.addEventListener("pointermove", (e) => {
+    if (REDUCED_MOTION || document.body.dataset.mode !== "view") return;
+    if (elFlipCard.classList.contains("is-flipped")) return;
+    if (e.pointerType !== "mouse") return;
+
+    const r = elCardScene.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    elCoverFace.style.setProperty("--mx", `${x * 100}%`);
+    elCoverFace.style.setProperty("--my", `${y * 100}%`);
+
+    const rx = -(y - 0.5) * 11; // ±5.5deg gentle tilt
+    const ry = (x - 0.5) * 11;
+    elCoverFace.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+  });
+
+  elCardScene.addEventListener("pointerleave", () => {
+    elCoverFace.style.transform = "";
+  });
+
+  elCoverFace.addEventListener("click", () => {
+    if (document.body.dataset.mode !== "view") return;
+    flipToMessage();
+  });
+
+  elBtnReplayCover.addEventListener("click", () => {
+    showFrontCover();
+    elCoverFace.focus({ preventScroll: true });
+  });
+
+  /* ---------- API: Create & Load Shared Card ---------- */
   async function createShortLink() {
     if (location.protocol === "file:") {
       showToast("로컬 파일에서는 짧은 링크를 발급할 수 없습니다. 배포 후 이용해 주세요.");
@@ -247,6 +463,12 @@
       return;
     }
 
+    const reqVersion = editVersion;
+    const payload = {
+      ...state,
+      wish: state.showWish ? state.wish : "",
+    };
+
     elBtnCreateLink.disabled = true;
     elBtnCreateLink.textContent = "생성 중...";
 
@@ -254,11 +476,16 @@
       const res = await fetch("/api/cards", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
         throw new Error(data.error || "링크를 만들지 못했습니다.");
+      }
+
+      if (reqVersion !== editVersion) {
+        showToast("생성 중 내용이 수정되었어요. 다시 눌러 새 링크를 만들어 주세요.");
+        return;
       }
 
       elShareUrlInput.value = data.url;
@@ -280,13 +507,19 @@
   }
 
   async function loadSharedCard(id) {
+    if (loadController) loadController.abort();
+    loadController = new AbortController();
+
     isSharedRecipient = true;
     document.body.dataset.mode = "view";
-    elCoverOverlay.hidden = true;
+    document.body.dataset.recipient = "true";
+    elFlipCard.classList.remove("is-flipped");
     showStatus("카드를 불러오는 중입니다...", false);
 
     try {
-      const res = await fetch(`/api/cards/${encodeURIComponent(id)}`);
+      const res = await fetch(`/api/cards/${encodeURIComponent(id)}`, {
+        signal: loadController.signal,
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.card) {
         throw new Error(data.error || "카드를 찾을 수 없습니다.");
@@ -297,38 +530,21 @@
       setMode("view");
       hideStatus();
     } catch (err) {
+      if (err && err.name === "AbortError") return;
       showStatus(err.message || "카드를 찾을 수 없거나 만료되었습니다.", true);
+    } finally {
+      loadController = null;
     }
   }
 
-  // Events
-  elCoverCard.addEventListener("click", () => {
-    if (isOpeningCover) return;
-    isOpeningCover = true;
-    elCoverCard.classList.add("is-opening");
-    setTimeout(() => {
-      if (!isOpeningCover) return;
-      elCoverOverlay.classList.add("is-closing");
-      setTimeout(() => {
-        if (!isOpeningCover) return;
-        elCoverOverlay.hidden = true;
-      }, 320);
-    }, 180);
-  });
-
-  $("btnEditFromCover").addEventListener("click", goHomeBuilder);
+  /* ---------- UI Event Wiring ---------- */
   $("btnStatusHome").addEventListener("click", goHomeBuilder);
   elBtnMakeOwn.addEventListener("click", goHomeBuilder);
 
   elBtnToggleMode.addEventListener("click", () => {
-    if (isSharedRecipient) {
-      goHomeBuilder();
-      return;
-    }
     setMode(document.body.dataset.mode === "view" ? "builder" : "view");
   });
 
-  elBtnReplayCover.addEventListener("click", showCover);
   $("btnPrint").addEventListener("click", () => window.print());
   elBtnCreateLink.addEventListener("click", createShortLink);
 
@@ -346,6 +562,7 @@
       document.querySelectorAll(".chip").forEach((b) => b.classList.remove("is-active"));
       btn.classList.add("is-active");
       Object.assign(state, preset);
+      invalidateShareLink();
       syncInputs();
       render();
     });
@@ -354,6 +571,7 @@
   document.querySelectorAll("[data-theme]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.theme = btn.dataset.theme;
+      invalidateShareLink();
       syncInputs();
       render();
     });
@@ -370,12 +588,14 @@
   ].forEach(([key, el]) => {
     el.addEventListener("input", () => {
       state[key] = el.value;
+      invalidateShareLink();
       render();
     });
   });
 
   inputs.showWish.addEventListener("change", () => {
     state.showWish = inputs.showWish.checked;
+    invalidateShareLink();
     render();
   });
 

@@ -1,18 +1,23 @@
 /* ==========================================================================
-   2027 신년 인사 카드 — Modern Minimal Studio Aesthetic
+   2027 신년 인사 카드 — Modern Minimal Postcard (Cross-reviewed by Opus & Astra)
    ========================================================================== */
 
 :root {
-  --bg: #f4f4f1;
+  --bg: #f3f1ec;
   --surface: #ffffff;
-  --ink: #161616;
-  --ink-2: #595959;
-  --ink-3: #8c8c8c;
-  --line: #e4e4df;
-  --accent: #e85d4a;
+  --ink: #1c1a17;
+  --ink-2: #5b554e;
+  --ink-3: #746c62; /* >= 5.1:1 on white */
+  --line: #e4dfd6;
+  --accent: #a8431f;
 
   --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   --font-display: "Fraunces", Georgia, serif;
+
+  /* Natural weighted postcard flip & subtle spring tokens */
+  --ease-flip: cubic-bezier(0.6, 0, 0.2, 1);
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 *,
@@ -33,12 +38,23 @@ body {
 
 body {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
 
 .is-hidden {
   display: none !important;
+}
+
+/* One-shot subtle confetti canvas */
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 50;
 }
 
 /* ==========================================================================
@@ -52,16 +68,22 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   position: sticky;
   top: 0;
   z-index: 20;
+}
+
+/* Recipients opening a shared link never see builder chrome */
+body[data-recipient="true"] .topbar {
+  display: none;
 }
 
 .brand {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  white-space: nowrap;
 }
 
 .brand-year {
@@ -81,7 +103,8 @@ body {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .btn-text {
@@ -93,6 +116,7 @@ body {
   font-size: 13.5px;
   font-weight: 500;
   color: var(--ink-2);
+  white-space: nowrap;
   cursor: pointer;
   transition: color 0.16s ease;
 }
@@ -107,20 +131,24 @@ body {
   color: #fff;
   border: none;
   border-radius: 999px;
-  padding: 9px 18px;
+  padding: 9px 16px;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.12s ease, opacity 0.15s ease;
+  transition: background-color 0.2s ease, transform 0.35s var(--ease-spring), opacity 0.15s ease;
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent);
+    transform: translateY(-1px);
+  }
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .btn-primary:disabled {
@@ -138,13 +166,17 @@ body {
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.35s var(--ease-spring);
 }
 
-.btn-ghost:hover {
-  border-color: var(--ink);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .btn-ghost:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
 }
 
 .btn-mini {
@@ -159,6 +191,7 @@ body {
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background-color 0.16s ease;
 }
 
 .btn-mini:hover {
@@ -173,10 +206,16 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 390px;
   min-height: calc(100vh - 60px);
+  min-height: calc(100svh - 60px);
 }
 
 body[data-mode="view"] .layout {
   grid-template-columns: 1fr;
+}
+
+body[data-recipient="true"] .layout {
+  min-height: 100vh;
+  min-height: 100svh;
 }
 
 body[data-mode="view"] .panel {
@@ -189,19 +228,20 @@ body[data-mode="view"] .panel {
   align-items: center;
   justify-content: center;
   padding: 40px 24px 48px;
-  gap: 18px;
+  gap: 20px;
 }
 
 .canvas-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  min-height: 36px;
 }
 
 .status-box {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 36px 28px;
   max-width: 380px;
   width: 100%;
@@ -220,154 +260,326 @@ body[data-mode="view"] .panel {
 }
 
 /* ==========================================================================
-   The 2027 Postcard
+   Card Themes (Cotton / Butter / Forest / Midnight)
+   WCAG AA >= 4.5:1 verified for small text via --c-accent-text
    ========================================================================== */
-.card {
-  width: min(100%, 440px);
-  min-height: 600px;
-  border-radius: 20px;
-  padding: 36px 34px 32px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 28px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition: background-color 0.3s ease, color 0.3s ease;
-  background: var(--c-bg);
-  color: var(--c-ink);
+.flip-card.theme-white {
+  --c-bg: #faf7f2;
+  --c-ink: #1c1a17;
+  --c-muted: #655e55;
+  --c-line: #e2dad0;
+  --c-accent: #c0512f;
+  --c-accent-text: #a8431f; /* 5.63:1 */
 }
 
-.card.theme-white,
-.cover-card.theme-white {
-  --c-bg: #ffffff;
-  --c-ink: #161616;
-  --c-muted: #666666;
-  --c-line: #ecece8;
-  --c-accent: #e85d4a;
-  --c-wish-bg: #f6f5f1;
-}
-
-.card.theme-butter,
-.cover-card.theme-butter {
+.flip-card.theme-butter {
   --c-bg: #fbf3dc;
   --c-ink: #231f1a;
-  --c-muted: #6d614e;
-  --c-line: #e8dcc0;
+  --c-muted: #635845;
+  --c-line: #e2d2ad;
   --c-accent: #d95c3a;
-  --c-wish-bg: #f3e7c7;
+  --c-accent-text: #a83c22; /* 5.68:1 */
 }
 
-.card.theme-midnight,
-.cover-card.theme-midnight {
+.flip-card.theme-forest {
+  --c-bg: #f1f4f0;
+  --c-ink: #1b241e;
+  --c-muted: #515e56;
+  --c-line: #cdd6cc;
+  --c-accent: #2f5b4f;
+  --c-accent-text: #2f5b4f; /* 6.94:1 */
+}
+
+.flip-card.theme-midnight {
   --c-bg: #141923;
   --c-ink: #f4f5f7;
-  --c-muted: #9aa3b2;
-  --c-line: #272f3f;
+  --c-muted: #9ea7b5;
+  --c-line: #293242;
   --c-accent: #f4c95d;
-  --c-wish-bg: #1d2432;
+  --c-accent-text: #f4c95d; /* 11.2:1 */
 }
 
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+/* ==========================================================================
+   3D Postcard Flip Scene
+   ========================================================================== */
+.card-scene {
+  width: min(100%, 440px);
+  perspective: 1200px;
 }
 
-.card-greeting-tag {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--c-muted);
+.flip-card {
+  position: relative;
+  width: 100%;
+  min-height: 580px;
+  display: grid;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 0.9s var(--ease-flip);
 }
 
-.card-badge {
-  font-size: 18px;
-  color: var(--c-accent);
-  line-height: 1;
+body[data-mode="builder"] .flip-card {
+  transform: none;
 }
 
-.card-year-wrap {
+body[data-mode="builder"] .card-face--front {
+  display: none;
+}
+
+body[data-mode="builder"] .card-face--back {
+  transform: none;
+}
+
+body[data-mode="view"] .flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-height: 580px;
+  border-radius: 8px; /* crisp tactile postcard edge */
+  background: var(--c-bg);
+  color: var(--c-ink);
+  border: 1px solid var(--c-line);
+  box-shadow: 0 24px 58px rgba(28, 26, 23, 0.1), 0 2px 6px rgba(28, 26, 23, 0.05);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.35s var(--ease-editorial);
+}
+
+/* ---------- Front Cover Face ---------- */
+.card-face--front {
+  appearance: none;
+  padding: 40px 36px 34px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+  transform: rotateY(0deg);
+  transition: transform 0.2s ease-out, box-shadow 0.3s ease, background-color 0.3s ease;
 }
 
-.card-year {
-  font-family: var(--font-display);
-  font-size: 86px;
+@media (hover: hover) and (pointer: fine) {
+  .card-face--front:hover {
+    box-shadow: 0 32px 72px rgba(28, 26, 23, 0.14), 0 4px 12px rgba(28, 26, 23, 0.05);
+  }
+}
+
+/* Visible champagne/gold glare on light cards, soft screen sheen on dark */
+.cover-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgba(214, 178, 111, 0.2) 0%,
+    rgba(214, 178, 111, 0.06) 32%,
+    transparent 58%
+  );
+  mix-blend-mode: multiply;
+}
+
+.flip-card.theme-midnight .cover-glare {
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgba(244, 201, 93, 0.24) 0%,
+    rgba(255, 255, 255, 0.1) 28%,
+    transparent 56%
+  );
+  mix-blend-mode: screen;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-scene:hover .cover-glare {
+    opacity: 1;
+  }
+}
+
+.cover-top {
+  font-size: 12.5px;
   font-weight: 600;
-  line-height: 0.92;
-  letter-spacing: -0.045em;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  position: relative;
+  z-index: 1;
+}
+
+.cover-year-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.cover-year {
+  font-family: var(--font-display);
+  font-size: clamp(96px, 29vw, 124px);
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.05em;
   color: var(--c-accent);
 }
 
-.card-subline {
-  font-size: 15px;
+.cover-sub {
+  font-size: 16px;
   font-weight: 500;
   color: var(--c-muted);
   letter-spacing: -0.01em;
 }
 
+.cover-bottom {
+  width: 100%;
+  padding-top: 20px;
+  border-top: 1px solid var(--c-line);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.cover-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13.5px;
+  color: var(--c-muted);
+}
+
+.cover-meta strong {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.cover-cta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-accent-text);
+  white-space: nowrap;
+  transition: transform 0.35s var(--ease-spring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-scene:hover .cover-cta {
+    transform: translateX(3px);
+  }
+}
+
+/* ---------- Back Message Face (Quiet Letter Layout) ---------- */
+.card-face--back {
+  padding: 44px 36px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  transform: rotateY(180deg);
+}
+
+/* Staggered reveal synchronized with 0.9s flip (90deg crossed around ~380ms) */
+body[data-mode="view"] .card-face--back .reveal-item {
+  opacity: 0;
+  transform: translateY(12px);
+  filter: blur(4px);
+  transition:
+    opacity 0.58s var(--ease-editorial),
+    transform 0.58s var(--ease-editorial),
+    filter 0.58s var(--ease-editorial);
+  transition-delay: 0.45s; /* keep text visible while flipping back to front */
+}
+
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .reveal-item {
+  opacity: 1;
+  transform: translateY(0);
+  filter: none;
+}
+
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-to { transition-delay: 0.45s; }
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-title { transition-delay: 0.53s; }
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-message { transition-delay: 0.61s; }
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-wish { transition-delay: 0.69s; }
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { transition-delay: 0.77s; }
+
 .card-body-wrap {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .card-to {
   margin: 0;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--c-accent);
+  color: var(--c-accent-text);
+  overflow-wrap: anywhere;
 }
 
 .card-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 25px;
   font-weight: 700;
-  line-height: 1.38;
+  line-height: 1.4;
   letter-spacing: -0.025em;
   word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .card-message {
-  margin: 4px 0 0;
-  font-size: 15px;
-  line-height: 1.72;
+  margin: 6px 0 0;
+  font-size: 15.5px;
+  line-height: 1.82;
   color: var(--c-ink);
-  opacity: 0.86;
+  opacity: 0.88;
   word-break: keep-all;
+  overflow-wrap: anywhere;
   white-space: pre-line;
 }
 
-.card-wish {
-  background: var(--c-wish-bg);
-  border-radius: 12px;
-  padding: 14px 16px;
+.card-bottom-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 20px;
+}
+
+/* Minimal editorial rule instead of generic wish pill box */
+.card-wish {
+  border-top: 1px dashed var(--c-line);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .wish-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--c-accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--c-accent-text);
 }
 
 .wish-text {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--c-ink);
   word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding-top: 18px;
   border-top: 1px solid var(--c-line);
 }
@@ -376,12 +588,14 @@ body[data-mode="view"] .panel {
   font-size: 14px;
   font-weight: 600;
   color: var(--c-ink);
+  overflow-wrap: anywhere;
 }
 
 .card-date {
   font-size: 13px;
   color: var(--c-muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* ==========================================================================
@@ -398,9 +612,9 @@ body[data-mode="view"] .panel {
 }
 
 .share-result {
-  background: #f8f7f3;
-  border: 1px solid #e2dfd5;
-  border-radius: 12px;
+  background: #f7f4ee;
+  border: 1px solid #e2dbd0;
+  border-radius: 10px;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -473,7 +687,7 @@ body[data-mode="view"] .panel {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.16s ease;
 }
 
 .chip:hover {
@@ -487,7 +701,7 @@ body[data-mode="view"] .panel {
 
 .theme-picker {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
@@ -495,8 +709,8 @@ body[data-mode="view"] .panel {
   appearance: none;
   background: var(--bg);
   border: 1.5px solid transparent;
-  border-radius: 10px;
-  padding: 9px 8px;
+  border-radius: 8px;
+  padding: 9px 10px;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
@@ -505,8 +719,12 @@ body[data-mode="view"] .panel {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  gap: 7px;
+  transition: border-color 0.16s ease, color 0.16s ease, transform 0.3s var(--ease-spring);
+}
+
+.theme-btn:hover {
+  color: var(--ink);
 }
 
 .theme-btn.is-active {
@@ -522,8 +740,9 @@ body[data-mode="view"] .panel {
   border: 1px solid rgba(0, 0, 0, 0.16);
 }
 
-.dot-white { background: #ffffff; }
+.dot-white { background: #faf7f2; }
 .dot-butter { background: #fbf3dc; }
+.dot-forest { background: #2f5b4f; }
 .dot-midnight { background: #141923; }
 
 .fields {
@@ -574,7 +793,7 @@ body[data-mode="view"] .panel {
   width: 100%;
   background: var(--bg);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 10px 12px;
   font-family: var(--font-sans);
   font-size: 14px;
@@ -614,112 +833,13 @@ body[data-mode="view"] .panel {
 }
 
 /* ==========================================================================
-   Modern Cover Overlay (Recipient View)
-   ========================================================================== */
-.cover-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: var(--bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  transition: opacity 0.35s ease;
-}
-
-.cover-overlay[hidden] {
-  display: none;
-}
-
-.cover-overlay.is-closing {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.cover-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  max-width: 390px;
-}
-
-.cover-card {
-  appearance: none;
-  border: none;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 22px;
-  padding: 36px 32px;
-  background: var(--c-bg);
-  color: var(--c-ink);
-  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.11);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
-}
-
-.cover-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 34px 72px rgba(0, 0, 0, 0.14);
-}
-
-.cover-card.is-opening {
-  transform: scale(0.96) translateY(-12px);
-}
-
-.cover-top {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-muted);
-}
-
-.cover-year {
-  font-family: var(--font-display);
-  font-size: 98px;
-  font-weight: 600;
-  line-height: 0.9;
-  letter-spacing: -0.045em;
-  color: var(--c-accent);
-}
-
-.cover-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 14.5px;
-  color: var(--c-muted);
-}
-
-.cover-meta strong {
-  color: var(--c-ink);
-  font-size: 16px;
-}
-
-.cover-cta {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--c-accent);
-}
-
-.cover-edit {
-  font-size: 13px;
-}
-
-/* ==========================================================================
    Toast
    ========================================================================== */
 .toast {
   position: fixed;
   bottom: 24px;
   left: 50%;
-  transform: translate(-50%, 12px);
+  transform: translate(-50%, 14px);
   background: var(--ink);
   color: #fff;
   padding: 10px 18px;
@@ -729,12 +849,32 @@ body[data-mode="view"] .panel {
   opacity: 0;
   pointer-events: none;
   z-index: 60;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  transition: opacity 0.25s var(--ease-editorial), transform 0.35s var(--ease-spring);
 }
 
 .toast.is-visible {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* ==========================================================================
+   Accessibility: Reduced Motion
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+
+  body[data-mode="view"] .card-face--back .reveal-item {
+    filter: none !important;
+  }
 }
 
 /* ==========================================================================
@@ -753,17 +893,25 @@ body[data-mode="view"] .panel {
     padding: 24px 16px 28px;
   }
 
-  .card {
-    min-height: 520px;
-    padding: 28px 24px 24px;
+  .flip-card,
+  .card-face {
+    min-height: 500px;
   }
 
-  .card-year {
-    font-size: 68px;
+  .card-face--front,
+  .card-face--back {
+    padding: 30px 24px 26px;
   }
 
   .card-title {
-    font-size: 21px;
+    font-size: 22px;
+  }
+
+  /* Prevent iOS auto-zoom on input focus */
+  .field input,
+  .field textarea,
+  .share-result-row input {
+    font-size: 16px;
   }
 
   .panel {
@@ -773,8 +921,23 @@ body[data-mode="view"] .panel {
   }
 }
 
+@media (max-width: 600px) {
+  #btnPrint {
+    display: none;
+  }
+
+  .topbar-actions {
+    gap: 8px;
+  }
+
+  .btn-primary {
+    padding: 8px 14px;
+    font-size: 12.5px;
+  }
+}
+
 /* ==========================================================================
-   Print / PDF (Clean A5 Postcard)
+   Print / PDF (Always prints back message face as clean A5)
    ========================================================================== */
 @page {
   size: A5 portrait;
@@ -786,7 +949,8 @@ body[data-mode="view"] .panel {
   .panel,
   .canvas-actions,
   .status-box,
-  .cover-overlay,
+  .confetti-canvas,
+  .card-face--front,
   .toast {
     display: none !important;
   }
@@ -810,12 +974,41 @@ body[data-mode="view"] .panel {
     display: block;
   }
 
-  .card {
+  .card-scene {
+    width: 148mm;
+    perspective: none;
+  }
+
+  .flip-card {
+    transform: none !important;
+    min-height: 0;
+    display: block;
+  }
+
+  .card-face--back {
+    transform: none !important;
     width: 148mm;
     height: 210mm;
     min-height: 0;
+    border: none;
     border-radius: 0;
     box-shadow: none !important;
     padding: 16mm 14mm;
+    gap: 10mm;
+  }
+
+  .card-title {
+    font-size: 20pt;
+  }
+
+  .card-message {
+    font-size: 11pt;
+    line-height: 1.75;
+  }
+
+  .card-face--back .reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
   }
 }
