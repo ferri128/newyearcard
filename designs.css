@@ -563,10 +563,143 @@
 }
 
 /* ==========================================================================
+   Per-Design Motion Choreography (3-model consensus: Opus · Astra · Gemini)
+   Each card has its own flip tempo/easing + 1 restrained signature motion.
+   ========================================================================== */
+#flipCard[data-design="editorial"] {
+  --flip-ms: 0.9s;
+  --flip-ease: cubic-bezier(0.6, 0, 0.2, 1);
+  --reveal-start: 0.45s;
+}
+
+#flipCard[data-design="headline"] {
+  --flip-ms: 0.65s;
+  --flip-ease: cubic-bezier(0.7, 0, 0.15, 1);
+  --reveal-start: 0.30s;
+}
+#flipCard[data-design="headline"][data-motion="play"] .cover-year > span:first-child {
+  animation: motion-slide-left 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#flipCard[data-design="headline"][data-motion="play"] .cover-year > span:last-child {
+  animation: motion-slide-right 0.55s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#flipCard[data-design="sentence"] {
+  --flip-ms: 1.05s;
+  --flip-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --reveal-start: 0.54s;
+}
+#flipCard[data-design="sentence"][data-motion="play"] .cover-sub {
+  animation: motion-gentle-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#flipCard[data-design="winter"] {
+  --flip-ms: 1.0s;
+  --flip-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --reveal-start: 0.50s;
+}
+#flipCard[data-design="winter"][data-motion="play"] .art-winter {
+  animation: motion-window-glow 0.9s ease-out both;
+}
+
+#flipCard[data-design="sheep"] {
+  --flip-ms: 0.85s;
+  --flip-ease: cubic-bezier(0.3, 1.15, 0.5, 1);
+  --reveal-start: 0.42s;
+}
+#flipCard[data-design="sheep"][data-motion="play"] .art-sheep {
+  animation: motion-sheep-hop 0.72s 0.08s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+#flipCard[data-design="poster"] {
+  --flip-ms: 0.7s;
+  --flip-ease: cubic-bezier(0.8, 0, 0.2, 1);
+  --reveal-start: 0.34s;
+}
+#flipCard[data-design="poster"][data-motion="play"] .cover-year::after {
+  transform-origin: left bottom;
+  animation: motion-arc-bloom 0.65s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#flipCard[data-design="sunrise"] {
+  --flip-ms: 0.96s;
+  --flip-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --reveal-start: 0.48s;
+}
+#flipCard[data-design="sunrise"][data-motion="play"] .sun-art::before {
+  animation: motion-sunrise 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#flipCard[data-design="ticket"] {
+  --flip-ms: 0.68s;
+  --flip-ease: cubic-bezier(0.6, 0, 0.2, 1);
+  --reveal-start: 0.33s;
+}
+#flipCard[data-design="ticket"][data-motion="play"] .cover-route {
+  animation: motion-route-in 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#flipCard[data-design="stamp"] {
+  --flip-ms: 0.88s;
+  --flip-ease: cubic-bezier(0.6, 0, 0.2, 1);
+  --reveal-start: 0.44s;
+}
+#flipCard[data-design="stamp"][data-motion="play"] .postmark-svg {
+  animation: motion-stamp-hit 0.34s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Pause ambient snow when flipped to back face (saves battery/GPU) */
+#flipCard[data-design="winter"].is-flipped .card-face--front::before {
+  animation-play-state: paused;
+}
+
+@keyframes motion-slide-left {
+  from { opacity: 0; transform: translateX(-10%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes motion-slide-right {
+  from { opacity: 0; transform: translateX(10%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes motion-gentle-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes motion-window-glow {
+  from { opacity: 0.45; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes motion-sheep-hop {
+  0%   { transform: translateY(0); }
+  42%  { transform: translateY(-10px); }
+  100% { transform: translateY(0); }
+}
+@keyframes motion-arc-bloom {
+  from { opacity: 0.2; transform: scale(0.72); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes motion-sunrise {
+  from { opacity: 0.4; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes motion-route-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes motion-stamp-hit {
+  0%   { opacity: 0; transform: rotate(-9deg) scale(1.32); }
+  65%  { opacity: 1; transform: rotate(-9deg) scale(0.95); }
+  100% { opacity: 1; transform: rotate(-9deg) scale(1); }
+}
+
+/* ==========================================================================
    Reduced motion
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  #flipCard[data-design="winter"] .card-face--front::before { animation: none; }
+  #flipCard[data-design="winter"] .card-face--front::before,
+  #flipCard[data-motion="play"] .card-face--front *,
+  #flipCard[data-motion="play"] .cover-year::after,
+  #flipCard[data-motion="play"] .sun-art::before { animation: none !important; }
 }
 
 /* ==========================================================================

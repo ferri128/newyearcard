@@ -18,6 +18,9 @@
   --ease-flip: cubic-bezier(0.6, 0, 0.2, 1);
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --flip-ms: 0.9s;
+  --flip-ease: var(--ease-flip);
+  --reveal-start: 0.45s;
 }
 
 *,
@@ -351,7 +354,7 @@ body[data-mode="view"] .panel {
   display: grid;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transition: transform 0.9s var(--ease-flip);
+  transition: transform var(--flip-ms) var(--flip-ease);
 }
 
 body[data-mode="builder"] .flip-card {
@@ -442,7 +445,7 @@ body[data-mode="view"] .flip-card.is-flipped {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .card-scene:hover .cover-glare {
+  .card-scene:has(#flipCard[data-design="editorial"]):hover .cover-glare {
     opacity: 1;
   }
 }
@@ -531,29 +534,26 @@ body[data-mode="view"] .flip-card.is-flipped {
   transform: rotateY(180deg);
 }
 
-/* Staggered reveal synchronized with 0.9s flip (90deg crossed around ~380ms) */
+/* Staggered reveal synchronized with per-design flip timing (blur removed for crispness & GPU perf) */
 body[data-mode="view"] .card-face--back .reveal-item {
   opacity: 0;
-  transform: translateY(12px);
-  filter: blur(4px);
+  transform: translateY(10px);
   transition:
-    opacity 0.58s var(--ease-editorial),
-    transform 0.58s var(--ease-editorial),
-    filter 0.58s var(--ease-editorial);
-  transition-delay: 0.45s; /* keep text visible while flipping back to front */
+    opacity 0.52s var(--ease-editorial),
+    transform 0.52s var(--ease-editorial);
+  transition-delay: var(--reveal-start);
 }
 
 body[data-mode="view"] .flip-card.is-flipped .card-face--back .reveal-item {
   opacity: 1;
   transform: translateY(0);
-  filter: none;
 }
 
-body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-to { transition-delay: 0.45s; }
-body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-title { transition-delay: 0.53s; }
-body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-message { transition-delay: 0.61s; }
-body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-wish { transition-delay: 0.69s; }
-body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { transition-delay: 0.77s; }
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-to { transition-delay: var(--reveal-start); }
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-title { transition-delay: calc(var(--reveal-start) + 0.08s); }
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-message { transition-delay: calc(var(--reveal-start) + 0.16s); }
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-wish { transition-delay: calc(var(--reveal-start) + 0.24s); }
+body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { transition-delay: calc(var(--reveal-start) + 0.30s); }
 
 .card-body-wrap {
   display: flex;
