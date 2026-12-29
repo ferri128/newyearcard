@@ -211,10 +211,245 @@
       at: 0.24, /* matches actual 90deg pass (~211ms) for stamp curve */
     },
   };
+
+  /* Front -> back signature exits.
+     lead  : ms the front stays readable before the main turn starts (card only creeps by `creep` deg)
+     flipMs: duration of the remaining turn (reuses the design's own turnFrames / lift trajectory)
+     at    : fraction of flipMs where the card is edge-on (90deg)
+     play  : element choreography. Everything added through ctx is undone by clearSignatureExit(). */
+  const SIGNATURE_EXIT = {
+    /* 20 / 27 wind up toward each other, then split apart like a curtain */
+    headline: {
+      lead: 340,
+      flipMs: 640,
+      at: 0.43,
+      creep: 6,
+      play: ({ add, one }) => {
+        [["first", -1], ["last", 1]].forEach(([pos, dir]) => {
+          add(one(`.cover-year > span:${pos}-child`), [
+            { opacity: 1, transform: "translateX(0%) skewX(0deg)", easing: "ease-out", offset: 0 },
+            { opacity: 1, transform: `translateX(${-5 * dir}%) skewX(${2 * dir}deg)`, easing: "cubic-bezier(0.6, 0, 0.3, 1)", offset: 0.2 },
+            { opacity: 1, transform: `translateX(${112 * dir}%) skewX(${-9 * dir}deg)`, offset: 1 },
+          ], { duration: 760 });
+        });
+      },
+    },
+
+    /* The sentence is "read out": letters lift off the paper one after another */
+    sentence: {
+      lead: 520,
+      flipMs: 880,
+      at: 0.45,
+      creep: 5,
+      play: ({ add, splitSubline }) => {
+        const chars = splitSubline();
+        const step = Math.min(34, 420 / Math.max(1, chars.length));
+        chars.forEach((ch, i) => {
+          const sway = i % 2 ? 1 : -1;
+          add(ch, [
+            { opacity: 1, transform: "translate(0px, 0px) rotate(0deg)", easing: "ease-in-out", offset: 0 },
+            { opacity: 1, transform: `translate(4px, -16px) rotate(${4 * sway}deg)`, easing: "ease-in", offset: 0.45 },
+            { opacity: 0, transform: `translate(34px, ${-74 - (i % 3) * 12}px) rotate(${16 * sway}deg)`, offset: 1 },
+          ], { duration: 480, delay: 20 + i * step });
+        });
+      },
+    },
+
+    /* Night falls, the window lights up and layered snow pours past it */
+    winter: {
+      lead: 620,
+      flipMs: 860,
+      at: 0.43,
+      creep: 5,
+      play: ({ add, one, spawn, total }) => {
+        add(spawn("exit-night"), [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
+        [["far", 210, -14], ["mid", 380, 22], ["near", 640, -36]].forEach(([depth, fall, drift]) => {
+          const layer = spawn(`exit-snow exit-snow--${depth}`);
+          add(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+          add(layer, [
+            { transform: "translate3d(0px, 0px, 0px)" },
+            { transform: `translate3d(${drift}px, ${fall}px, 0px)` },
+          ], { duration: total });
+        });
+        add(spawn("exit-glow", one(".art-winter")), [
+          { opacity: 0, transform: "scale(0.7)" },
+          { opacity: 1, transform: "scale(1)" },
+        ], { duration: 520, easing: "ease-out" });
+        add(one(".art-winter"), [
+          { opacity: 1, transform: "scale(1)" },
+          { opacity: 1, transform: "scale(1.12)" },
+        ], { duration: 900, easing: "cubic-bezier(0.3, 0, 0.3, 1)" });
+      },
+    },
+
+    /* Crouch, hop, one full forward roll (it faces left, so counter-clockwise), land */
+    sheep: {
+      lead: 600,
+      flipMs: 740,
+      at: 0.42,
+      creep: 5,
+      play: ({ add, one }) => {
+        /* translate / rotate / scale run as separate properties so the roll never stalls at the apex */
+        const body = one(".art-sheep > svg");
+        const time = { duration: 760 };
+        add(body, [
+          { translate: "0px 0%", easing: "ease-out", offset: 0 },
+          { translate: "0px 6%", easing: "cubic-bezier(0.2, 0.6, 0.5, 1)", offset: 0.17 },
+          { translate: "0px -38%", easing: "cubic-bezier(0.5, 0, 0.8, 0.5)", offset: 0.5 },
+          { translate: "0px 0%", easing: "ease-out", offset: 0.84 },
+          { translate: "0px 5%", easing: "ease-in-out", offset: 0.92 },
+          { translate: "0px 0%", offset: 1 },
+        ], time);
+        add(body, [
+          { rotate: "0deg", offset: 0 },
+          { rotate: "0deg", easing: "cubic-bezier(0.35, 0.15, 0.6, 0.9)", offset: 0.17 },
+          { rotate: "-360deg", offset: 0.84 },
+          { rotate: "-360deg", offset: 1 },
+        ], time);
+        add(body, [
+          { transform: "scale(1, 1)", easing: "ease-out", offset: 0 },
+          { transform: "scale(1.09, 0.87)", easing: "ease-out", offset: 0.17 },
+          { transform: "scale(1, 1)", offset: 0.3 },
+          { transform: "scale(1, 1)", easing: "ease-out", offset: 0.84 },
+          { transform: "scale(1.08, 0.89)", easing: "ease-in-out", offset: 0.92 },
+          { transform: "scale(1, 1)", offset: 1 },
+        ], time);
+        /* the ground shadow must not tumble with the body */
+        add(one(".art-sheep > svg > ellipse"), [
+          { opacity: 1, offset: 0 },
+          { opacity: 1, offset: 0.16 },
+          { opacity: 0, offset: 0.24 },
+          { opacity: 0, offset: 0.82 },
+          { opacity: 1, offset: 0.9 },
+          { opacity: 1, offset: 1 },
+        ], { duration: 760 });
+      },
+    },
+
+    /* Half sun dips, clears the horizon as a full disc and shoots over the top edge.
+       translateY and the bottom inset move by the same % so the horizon line stays put. */
+    sunrise: {
+      lead: 460,
+      flipMs: 800,
+      at: 0.4,
+      creep: 6,
+      play: ({ add, one }) => {
+        const sun = (y, cut, scale) => ({
+          opacity: 1,
+          transform: `translateY(${y}%) scale(${scale})`,
+          clipPath: `inset(0% 0% ${cut}% 0%)`,
+        });
+        const ok = add(one(".sun-art"), [
+          { ...sun(0, 50, 1), easing: "ease-out", offset: 0 },
+          { ...sun(9, 59, 1), easing: "cubic-bezier(0.5, 0, 0.8, 0.6)", offset: 0.2 },
+          { ...sun(-50, 0, 1), easing: "cubic-bezier(0.25, 0.5, 0.5, 1)", offset: 0.55 },
+          { ...sun(-165, 0, 1.12), offset: 1 },
+        ], { duration: 800, pseudoElement: "::before" });
+        if (!ok) {
+          /* no ::before animation support: send the whole emblem up instead */
+          add(one(".sun-art"), [
+            { transform: "translateY(0%)", easing: "ease-out", offset: 0 },
+            { transform: "translateY(6%)", easing: "cubic-bezier(0.5, 0, 0.5, 1)", offset: 0.2 },
+            { transform: "translateY(-150%)", offset: 1 },
+          ], { duration: 800 });
+        }
+      },
+    },
+
+    /* Stub (address row + barcode) rips along the perforation from the right, then drops */
+    ticket: {
+      lead: 520,
+      flipMs: 660,
+      at: 0.42,
+      creep: 5,
+      play: ({ add, one, setVar }) => {
+        const row = one(".cover-bottom");
+        const barcode = one(".art-barcode");
+        const tearY = row.offsetTop;
+        setVar("--tear-y", `${tearY}px`);
+        setVar("--stub-dy", `${barcode.offsetTop - tearY}px`);
+        [row, barcode].forEach((el) => {
+          /* shared pivot = left end of the perforation, so both parts move as one piece */
+          const transformOrigin = `${-el.offsetLeft}px ${tearY - el.offsetTop}px`;
+          const pose = (x, y, r, offset, easing = "ease-in-out", opacity = 1) => ({
+            transform: `translate(${x}px, ${y}px) rotate(${r}deg)`,
+            transformOrigin,
+            opacity,
+            offset,
+            easing,
+          });
+          add(el, [
+            pose(0, 0, 0, 0, "ease-out"),
+            pose(0, 1, 2, 0.16),
+            pose(0, 1, 1.5, 0.24, "ease-out"),
+            pose(0, 2, 4.6, 0.4),
+            pose(0, 2, 4, 0.48, "ease-in"),
+            pose(4, 16, 8, 0.62, "cubic-bezier(0.4, 0.2, 0.8, 0.7)"),
+            pose(16, 92, 15, 0.88, "linear"),
+            pose(22, 132, 19, 1, "linear", 0),
+          ], { duration: 820 });
+        });
+      },
+    },
+
+    /* Postmark is raised, slams onto the stamp, and the recoil launches the card */
+    stamp: {
+      lead: 500,
+      flipMs: 840,
+      at: 0.24,
+      creep: 0,
+      /* card recoil at impact (~320ms), merged in front of the regular lift */
+      leadLift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 0.62 },
+        { transform: `translate3d(0,${7 * k}px,0) scale(${1 - 0.035 * k}) rotateX(${-3 * k}deg) rotateZ(${1.4 * k}deg)`, offset: 0.74 },
+      ],
+      play: ({ add, one, spawn }) => {
+        add(one(".postmark-svg"), [
+          { opacity: 1, transform: "translateY(0px) rotate(-9deg) scale(1)", easing: "cubic-bezier(0.2, 0.7, 0.4, 1)", offset: 0 },
+          { opacity: 0.75, transform: "translateY(-34px) rotate(-30deg) scale(1.75)", easing: "cubic-bezier(0.7, 0, 0.9, 0.4)", offset: 0.62 },
+          { opacity: 1, transform: "translateY(0px) rotate(-9deg) scale(0.9)", easing: "ease-out", offset: 0.82 },
+          { opacity: 1, transform: "translateY(0px) rotate(-9deg) scale(1)", offset: 1 },
+        ], { duration: 390 });
+        add(one(".stamp-badge"), [
+          { transform: "scale(1) rotate(0deg)", easing: "ease-out", offset: 0 },
+          { transform: "scale(0.9) rotate(5deg)", easing: "ease-out", offset: 0.3 },
+          { transform: "scale(1) rotate(2deg)", offset: 1 },
+        ], { duration: 260, delay: 315 });
+        add(spawn("exit-ring"), [
+          { opacity: 0.8, transform: "scale(0.7)" },
+          { opacity: 0, transform: "scale(2.5)" },
+        ], { duration: 460, delay: 320, easing: "ease-out", fill: "forwards" });
+      },
+    },
+  };
+
+  /* Prepend the exit lead-in to a design's normal flip so its trajectory stays recognisable */
+  function buildExitSpec(spec, exit) {
+    const ms = exit.lead + exit.flipMs;
+    const h = exit.lead / ms;
+    const shift = (frames) =>
+      frames.map((f) => ({ ...f, offset: h + f.offset * (1 - h) }));
+    return {
+      ms,
+      at: h + exit.at * (1 - h),
+      turnFrames: (a, b) => [
+        { transform: `rotateY(${a}deg)`, easing: "ease-in-out", offset: 0 },
+        ...shift(spec.turnFrames(a + exit.creep, b)),
+      ],
+      lift: (k) => {
+        const main = shift(spec.lift(k));
+        const pre = exit.leadLift
+          ? exit.leadLift(k).map((f) => ({ ...f, offset: f.offset * h }))
+          : [];
+        return [{ transform: main[0].transform, offset: 0 }, ...pre, ...main];
+      },
+    };
+  }
+
   const TILT_DESIGNS = new Set(["editorial", "winter", "sheep", "stamp"]);
   const PARTICLE_PRESETS = {
     headline: { count: 36, mode: "confetti" },
-    winter: { count: 40, mode: "snow" },
+    winter: { count: 64, mode: "snow" },
     sheep: { count: 18, mode: "dots" },
     sunrise: { count: 24, mode: "warm" },
   };
@@ -288,6 +523,8 @@
   let desiredStrength = 0.8;
   let turnDeg = 180; // builder starts on back (180deg); view starts on front (0deg)
   let activeAnims = [];
+  let exitAnims = [];
+  let exitCleanups = [];
 
   const $ = (id) => document.getElementById(id);
 
@@ -1126,6 +1363,7 @@
   function render() {
     const flipped = elFlipCard.classList.contains("is-flipped");
     elFlipCard.className = `flip-card theme-${state.theme}${flipped ? " is-flipped" : ""}`;
+    if (elFlipCard.dataset.design !== state.design) clearSignatureExit();
     elFlipCard.dataset.design = state.design;
 
     elCardTo.textContent = state.to;
@@ -1348,8 +1586,92 @@
     ];
   }
 
+  /* ---------- Front -> back signature exit (WAAPI, fully reversible) ---------- */
+  function clearSignatureExit() {
+    exitAnims.forEach((a) => a.cancel());
+    exitAnims = [];
+    exitCleanups.forEach((undo) => undo());
+    exitCleanups = [];
+    delete elFlipCard.dataset.exit;
+  }
+
+  function splitGraphemes(text) {
+    if (window.Intl && Intl.Segmenter) {
+      return Array.from(new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(text), (s) => s.segment);
+    }
+    return Array.from(text);
+  }
+
+  function playSignatureExit(exit, total) {
+    clearSignatureExit();
+    delete elFlipCard.dataset.motion; // entrance and exit never stack on the same element
+    elFlipCard.dataset.exit = "play";
+
+    const spawn = (className, parent = elCoverFace) => {
+      const el = document.createElement("span");
+      el.className = className;
+      el.setAttribute("aria-hidden", "true");
+      parent.appendChild(el);
+      exitCleanups.push(() => el.remove());
+      return el;
+    };
+
+    exit.play({
+      total,
+      spawn,
+      one: (selector) => elCoverFace.querySelector(selector),
+      /* One failing child must never take the card flip down with it. Returns success. */
+      add: (el, frames, opts) => {
+        if (!el) return false;
+        try {
+          const anim = el.animate(frames, { fill: "both", easing: "linear", ...opts });
+          // Engines without pseudoElement support silently animate the host element instead
+          if (opts.pseudoElement && anim.effect?.pseudoElement !== opts.pseudoElement) {
+            anim.cancel();
+            return false;
+          }
+          exitAnims.push(anim);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      setVar: (name, value) => {
+        elCoverFace.style.setProperty(name, value);
+        exitCleanups.push(() => elCoverFace.style.removeProperty(name));
+      },
+      /* words stay unbreakable boxes so the line breaks do not move */
+      splitSubline: () => {
+        const chars = [];
+        const parts = elCoverSubline.textContent.split(/(\s+)/);
+        elCoverSubline.textContent = "";
+        parts.forEach((part) => {
+          if (!part.trim()) {
+            elCoverSubline.append(part);
+            return;
+          }
+          const word = document.createElement("span");
+          word.className = "exit-word";
+          splitGraphemes(part).forEach((g) => {
+            const ch = document.createElement("span");
+            ch.className = "exit-char";
+            ch.textContent = g;
+            word.append(ch);
+            chars.push(ch);
+          });
+          elCoverSubline.append(word);
+        });
+        exitCleanups.push(() => {
+          elCoverSubline.textContent = state.subline || "";
+        });
+        return chars;
+      },
+    });
+  }
+
   function cancelFlipAnims() {
     flipGen += 1;
+    clearSignatureExit();
     activeAnims.forEach((a) => {
       try {
         a.cancel();
@@ -1369,6 +1691,7 @@
   function finishFlipCycle(gen, toDeg) {
     if (gen !== flipGen) return;
     elFlipCard.style.setProperty("--turn", `${toDeg}deg`);
+    clearSignatureExit(); // front is fully hidden here, so the reset is never seen
     activeAnims.forEach((a) => {
       try {
         a.cancel();
@@ -1394,7 +1717,7 @@
     }
   }
 
-  function runPickUpAndFlip(spec, fromDeg, toDeg, strength) {
+  function runPickUpAndFlip(spec, fromDeg, toDeg, strength, exit = null) {
     if (REDUCED_MOTION || !elFlipCard.animate) {
       elFlipCard.style.setProperty("--turn", `${toDeg}deg`);
       return;
@@ -1420,6 +1743,13 @@
     } catch {
       finishFlipCycle(gen, toDeg);
       return;
+    }
+    if (exit) {
+      try {
+        playSignatureExit(exit, spec.ms);
+      } catch {
+        clearSignatureExit(); // decoration only: the flip itself carries on
+      }
     }
 
     if (turnAnim && turnAnim.finished) {
@@ -1467,7 +1797,10 @@
       return;
     }
 
-    const spec = DESIGN_MOTION[state.design] || DESIGN_MOTION.editorial;
+    const baseSpec = DESIGN_MOTION[state.design] || DESIGN_MOTION.editorial;
+    const canExit = goBack && animate && !REDUCED_MOTION && Boolean(elFlipCard.animate);
+    const exit = (canExit && SIGNATURE_EXIT[state.design]) || null;
+    const spec = exit ? buildExitSpec(baseSpec, exit) : baseSpec;
     const strength = strengthOverride ?? (goBack ? 1.0 : 0.75);
 
     cancelConfetti();
@@ -1475,10 +1808,20 @@
 
     const fromDeg = turnDeg;
     turnDeg += 180;
+    if (goBack && motionTimer) {
+      clearTimeout(motionTimer); // a pending entrance must not start during the exit
+      motionTimer = null;
+    }
+    // Letter text waits for the longer lead-in; other flips keep the CSS default
+    if (exit) {
+      elFlipCard.style.setProperty("--reveal-start", `${((spec.ms * spec.at) / 1000).toFixed(3)}s`);
+    } else {
+      elFlipCard.style.removeProperty("--reveal-start");
+    }
     elFlipCard.classList.toggle("is-flipped", goBack);
 
     if (animate) {
-      runPickUpAndFlip(spec, fromDeg, turnDeg, strength);
+      runPickUpAndFlip(spec, fromDeg, turnDeg, strength, exit);
     } else {
       elFlipCard.style.setProperty("--turn", `${turnDeg}deg`);
     }

@@ -1,7 +1,7 @@
 # HANDOFF.md — newyearcard (2027 신년 인사 카드)
 
 ## 현재 상태
-- **배포 URL**: `https://newyearcard-2027.pages.dev` (`9727b15` 배포 완료, 2차 패치 커밋·푸시 예정)
+- **배포 URL**: `https://newyearcard-2027.pages.dev` (`11caaaa` 배포 완료, 시그니처 앞→뒤 퇴장 모션 커밋·푸시 예정)
 - **저장소**: `https://github.com/ferri128/newyearcard` (`main` 푸시 시 Cloudflare Pages 자동 배포)
 - **로컬 경로**: `C:\Users\wh070\Desktop\paseo\newyearcard`
 - **KV 저장소**: `newyearcard-kv` (`CARDS_KV` 바인딩 — Production / Preview 모두 연결)
@@ -30,7 +30,9 @@
 | **1차 패치 (플립 큐 상태 분리, OG 개인정보 보호, SSR 초기 데이터 주입, 다크 양 대비, 듀얼 톤 스와치, 폰트·카피·문서 정리)** | **Gemini Helium (Medium)** | `index.html`, `styles.css`, `designs.css`, `app.js`, `functions/api/cards.js`, `functions/c/[id].js`, `README.md`, `HANDOFF.md` (`9727b15` 푸시 완료) |
 | **2차 패치 구현 (테마별 `og:image` 8종 PNG, Canvas 엽서/9:16 스토리 저장, `localStorage` 임시저장/최근 기록, 본문 유지 보내기, 디자인 썸네일, 프리셋 확인창, IP 해시 레이트 리밋/선택적 Turnstile)** | **Gemini Helium (Medium)** | `og/*.png`, `index.html`, `styles.css`, `app.js`, `functions/api/cards.js`, `functions/c/[id].js` |
 | **2차 패치 병렬 교차 검증** | **Claude Opus 5.6 (디자인/UX/접근성) · Codex GPT-6.3-Astra (엔지니어링/보안)** | 변경 없음 (리뷰 보고) |
-| **교차 검증 지적 사항 반영 (Canvas 동적 줄바꿈·높이 자동 맞춤·9종 앞면 모티프·소원 겹침 수정, `localStorage` 검증/동일 출처 URL 재구성, 초안 덮어쓰기 방지, 모바일 40px 터치 영역, 문서 주의사항 명시)** | **Gemini Helium (Medium)** | `styles.css`, `app.js`, `README.md`, `HANDOFF.md` |
+| **교차 검증 지적 사항 반영 (Canvas 동적 줄바꿈·높이 자동 맞춤·9종 앞면 모티프·소원 겹침 수정, `localStorage` 검증/동일 출처 URL 재구성, 초안 덮어쓰기 방지, 모바일 40px 터치 영역, 문서 주의사항 명시)** | **Gemini Helium (Medium)** | `styles.css`, `app.js`, `README.md`, `HANDOFF.md` (`11caaaa` 푸시 완료) |
+| **앞→뒤 시그니처 퇴장 모션 7종 설계·구현·헤드리스 검증** (`headline`, `winter`, `sheep`, `sunrise`, `ticket`, `sentence`, `stamp` + Astra 가드레일 3건 반영) | **Claude Opus 5.6 (High)** | `designs.css`, `app.js` |
+| **퇴장 모션 병렬 기술 가드레일 검토** (`sunrise` Safari `pseudoElement`, 입장·퇴장 충돌, 예외 격리, 체크리스트) | **Codex GPT-6.3-Astra** | 변경 없음 (리뷰 보고) |
 
 ## 9종 디자인 × 8컬러 (총 72조합)
 - 디자인: `editorial`(기본), `headline`(20/27 색지), `sentence`(고운바탕 한 문장), `winter`(창가의 밤·눈), `sheep`(구름 양·니트 띠), `poster`(스위스 포스터), `sunrise`(바우하우스 첫 해), `ticket`(2027 보딩패스), `stamp`(항공엽서·우표·소인)
