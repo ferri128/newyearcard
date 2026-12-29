@@ -429,7 +429,7 @@ body[data-mode="view"] .panel {
   display: grid;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transition: transform var(--flip-ms) var(--flip-ease);
+  /* Rotation is driven by unified WAAPI clock in app.js so lift & turn stay 100% synced */
 }
 
 /* Builder and view share the exact same cumulative rotateY(--turn) engine */

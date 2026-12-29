@@ -67,16 +67,149 @@
     "stamp",
   ]);
   /* Per-design motion & restrained particle config (3-model consensus) */
-  const DESIGN_FLIP_MS = {
-    editorial: 900,
-    headline: 650,
-    sentence: 1050,
-    winter: 1000,
-    sheep: 850,
-    poster: 720,
-    sunrise: 960,
-    ticket: 700,
-    stamp: 880,
+  /* Unified per-design flip choreography (3-model debate consensus: Opus · Astra · Gemini)
+     Single WAAPI clock drives rotateY, cardLift, floor shadow & paper shade together. */
+  const DESIGN_MOTION = {
+    editorial: {
+      ms: 900,
+      turnFrames: (a, b) => [
+        { transform: `rotateY(${a}deg)`, easing: "cubic-bezier(0.6, 0, 0.2, 1)", offset: 0 },
+        { transform: `rotateY(${b}deg)`, offset: 1 },
+      ],
+      lift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 0 },
+        { transform: `translate3d(0,${3 * k}px,0) scale(${1 - 0.014 * k}) rotateX(${1.5 * k}deg) rotateZ(0deg)`, offset: 0.14 },
+        { transform: `translate3d(0,${-24 * k}px,${56 * k}px) scale(${1 + 0.04 * k}) rotateX(${5 * k}deg) rotateZ(${-1.2 * k}deg)`, offset: 0.44 },
+        { transform: `translate3d(0,${-5 * k}px,${12 * k}px) scale(${1 + 0.01 * k}) rotateX(${1 * k}deg) rotateZ(${0.3 * k}deg)`, offset: 0.8 },
+        { transform: `translate3d(0,${2 * k}px,0) scale(${1 - 0.004 * k}) rotateX(0deg) rotateZ(0deg)`, offset: 0.92 },
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 1 },
+      ],
+      at: 0.44,
+    },
+    headline: {
+      ms: 650,
+      turnFrames: (a, b) => [
+        { transform: `rotateY(${a}deg)`, easing: "cubic-bezier(0.75, 0, 0.15, 1)", offset: 0 },
+        { transform: `rotateY(${b}deg)`, offset: 1 },
+      ],
+      lift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 0 },
+        { transform: `translate3d(0,${4 * k}px,0) scale(${1 - 0.02 * k}) rotateX(0deg) rotateZ(0deg)`, offset: 0.14 },
+        { transform: `translate3d(0,${-18 * k}px,${64 * k}px) scale(${1 + 0.045 * k}) rotateX(${4 * k}deg) rotateZ(${-1 * k}deg)`, offset: 0.46 },
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 1 },
+      ],
+      at: 0.46,
+    },
+    sentence: {
+      ms: 1050,
+      turnFrames: (a, b) => {
+        const mid = (a + b) / 2;
+        return [
+          { transform: `rotateY(${a}deg)`, easing: "ease-out", offset: 0 },
+          { transform: `rotateY(${mid - 10}deg)`, easing: "linear", offset: 0.34 },
+          { transform: `rotateY(${mid + 10}deg)`, easing: "ease-in-out", offset: 0.56 },
+          { transform: `rotateY(${b}deg)`, offset: 1 },
+        ];
+      },
+      lift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 0 },
+        { transform: `translate3d(${-10 * k}px,${-16 * k}px,${38 * k}px) scale(${1 + 0.025 * k}) rotateX(${3 * k}deg) rotateZ(${-2.8 * k}deg)`, offset: 0.45 },
+        { transform: `translate3d(${-4 * k}px,${-8 * k}px,${16 * k}px) scale(${1 + 0.01 * k}) rotateX(${1 * k}deg) rotateZ(${-1 * k}deg)`, offset: 0.72 },
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 1 },
+      ],
+      at: 0.45,
+    },
+    winter: {
+      ms: 1000,
+      turnFrames: (a, b) => [
+        { transform: `rotateY(${a}deg)`, easing: "cubic-bezier(0.55, 0, 0.25, 1)", offset: 0 },
+        { transform: `rotateY(${b}deg)`, offset: 1 },
+      ],
+      lift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 0 },
+        { transform: `translate3d(${10 * k}px,${-28 * k}px,${42 * k}px) scale(${1 + 0.03 * k}) rotateX(${4 * k}deg) rotateZ(${-3 * k}deg)`, offset: 0.36 },
+        { transform: `translate3d(${-6 * k}px,${-16 * k}px,${22 * k}px) scale(${1 + 0.015 * k}) rotateX(${2 * k}deg) rotateZ(${2 * k}deg)`, offset: 0.68 },
+        { transform: `translate3d(${2 * k}px,${-4 * k}px,${4 * k}px) scale(1) rotateX(0deg) rotateZ(${-0.8 * k}deg)`, offset: 0.88 },
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 1 },
+      ],
+      at: 0.38,
+    },
+    sheep: {
+      ms: 850,
+      turnFrames: (a, b) => [
+        { transform: `rotateY(${a}deg)`, easing: "cubic-bezier(0.45, 0, 0.25, 1)", offset: 0 },
+        { transform: `rotateY(${b}deg)`, offset: 1 },
+      ],
+      lift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1,1) rotateX(0deg) rotateZ(0deg)", offset: 0 },
+        { transform: `translate3d(0,${7 * k}px,0) scale(${1 + 0.03 * k},${1 - 0.04 * k}) rotateX(${2 * k}deg) rotateZ(0deg)`, offset: 0.14 },
+        { transform: `translate3d(0,${-38 * k}px,${54 * k}px) scale(${1 + 0.045 * k},${1 + 0.045 * k}) rotateX(${7 * k}deg) rotateZ(${-2.5 * k}deg)`, offset: 0.44 },
+        { transform: `translate3d(0,${4 * k}px,0) scale(${1 + 0.03 * k},${1 - 0.03 * k}) rotateX(0deg) rotateZ(0deg)`, offset: 0.78 },
+        { transform: `translate3d(0,${-7 * k}px,${8 * k}px) scale(1.01,1.01) rotateX(${1.5 * k}deg) rotateZ(0deg)`, offset: 0.9 },
+        { transform: "translate3d(0,0,0) scale(1,1) rotateX(0deg) rotateZ(0deg)", offset: 1 },
+      ],
+      at: 0.44,
+    },
+    poster: {
+      ms: 720,
+      turnFrames: (a, b) => [
+        { transform: `rotateY(${a}deg)`, easing: "cubic-bezier(0.7, 0, 0.2, 1)", offset: 0 },
+        { transform: `rotateY(${b + 3}deg)`, easing: "ease-out", offset: 0.82 },
+        { transform: `rotateY(${b}deg)`, offset: 1 },
+      ],
+      lift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1)", offset: 0 },
+        { transform: `translate3d(0,${-8 * k}px,${58 * k}px) scale(${1 + 0.035 * k})`, offset: 0.44 },
+        { transform: "translate3d(0,0,0) scale(1)", offset: 1 },
+      ],
+      at: 0.44,
+    },
+    sunrise: {
+      ms: 960,
+      turnFrames: (a, b) => [
+        { transform: `rotateY(${a}deg)`, easing: "cubic-bezier(0.55, 0, 0.2, 1)", offset: 0 },
+        { transform: `rotateY(${b}deg)`, offset: 1 },
+      ],
+      lift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg)", offset: 0 },
+        { transform: `translate3d(0,${-34 * k}px,${48 * k}px) scale(${1 + 0.04 * k}) rotateX(${7 * k}deg)`, offset: 0.44 },
+        { transform: `translate3d(0,${-30 * k}px,${40 * k}px) scale(${1 + 0.03 * k}) rotateX(${5 * k}deg)`, offset: 0.62 },
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg)", offset: 1 },
+      ],
+      at: 0.5,
+    },
+    ticket: {
+      ms: 700,
+      turnFrames: (a, b) => [
+        { transform: `rotateY(${a}deg)`, easing: "cubic-bezier(0.65, 0, 0.2, 1)", offset: 0 },
+        { transform: `rotateY(${b}deg)`, offset: 1 },
+      ],
+      lift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1) rotateZ(0deg)", offset: 0 },
+        { transform: `translate3d(${-6 * k}px,0,0) scale(0.99) rotateZ(${-1 * k}deg)`, offset: 0.14 },
+        { transform: `translate3d(${22 * k}px,${-12 * k}px,${36 * k}px) scale(${1 + 0.025 * k}) rotateZ(${3 * k}deg)`, offset: 0.46 },
+        { transform: `translate3d(${-2 * k}px,0,0) scale(1) rotateZ(0deg)`, offset: 0.86 },
+        { transform: "translate3d(0,0,0) scale(1) rotateZ(0deg)", offset: 1 },
+      ],
+      at: 0.46,
+    },
+    stamp: {
+      ms: 880,
+      turnFrames: (a, b) => [
+        { transform: `rotateY(${a}deg)`, easing: "cubic-bezier(0.5, 0, 0.2, 1)", offset: 0 },
+        { transform: `rotateY(${b}deg)`, offset: 0.62 },
+        { transform: `rotateY(${b}deg)`, offset: 1 },
+      ],
+      lift: (k) => [
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 0 },
+        { transform: `translate3d(${6 * k}px,${-30 * k}px,${52 * k}px) scale(${1 + 0.05 * k}) rotateX(${6 * k}deg) rotateZ(${3.5 * k}deg)`, offset: 0.54 },
+        { transform: `translate3d(${4 * k}px,${-32 * k}px,${54 * k}px) scale(${1 + 0.052 * k}) rotateX(${6 * k}deg) rotateZ(${3.5 * k}deg)`, offset: 0.64 },
+        { transform: `translate3d(0,${5 * k}px,0) scale(${1 - 0.02 * k}) rotateX(0deg) rotateZ(0deg)`, offset: 0.79 },
+        { transform: `translate3d(0,${-2 * k}px,0) scale(1.005) rotateX(0deg) rotateZ(0deg)`, offset: 0.9 },
+        { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 1 },
+      ],
+      at: 0.6,
+    },
   };
   const TILT_DESIGNS = new Set(["editorial", "winter", "sheep", "stamp"]);
   const PARTICLE_PRESETS = {
@@ -123,6 +256,7 @@
   let motionTimer = null;
   let flipEndTimer = null;
   let isFlipping = false;
+  let queuedToggle = null;
   let turnDeg = 180; // builder starts on back (180deg); view starts on front (0deg)
   let activeAnims = [];
 
@@ -459,31 +593,25 @@
     confettiRaf = requestAnimationFrame(tick);
   }
 
-  /* ---------- Tactile "Pick Up & Flip" WAAPI Choreography ---------- */
-  const LIFT_KEYFRAMES = [
-    { transform: "translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 0 },
-    { transform: "translate3d(0, 3px, 0) scale(0.985) rotateX(2deg) rotateZ(0deg)", offset: 0.14 },
-    { transform: "translate3d(0, -24px, 56px) scale(1.045) rotateX(6deg) rotateZ(-2.2deg)", offset: 0.44 },
-    { transform: "translate3d(0, -6px, 14px) scale(1.012) rotateX(1.5deg) rotateZ(0.6deg)", offset: 0.78 },
-    { transform: "translate3d(0, 2px, 0) scale(0.996) rotateX(0deg) rotateZ(0deg)", offset: 0.92 },
-    { transform: "translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 1 },
-  ];
+  /* ---------- Unified WAAPI Choreography (rotateY + lift + shadow + shade) ---------- */
+  function buildShadowFrames(at) {
+    return [
+      { opacity: 0.7, transform: "translateY(0) scale(1)", offset: 0 },
+      { opacity: 0.85, transform: "translateY(2px) scale(0.97)", offset: Math.max(0.08, at - 0.3) },
+      { opacity: 0.25, transform: "translateY(20px) scale(0.75)", offset: at },
+      { opacity: 0.86, transform: "translateY(2px) scale(0.98)", offset: Math.min(0.86, at + 0.32) },
+      { opacity: 0.7, transform: "translateY(0) scale(1)", offset: 1 },
+    ];
+  }
 
-  const SHADOW_KEYFRAMES = [
-    { opacity: 0.7, transform: "translateY(0) scale(1)", offset: 0 },
-    { opacity: 0.85, transform: "translateY(2px) scale(0.97)", offset: 0.14 },
-    { opacity: 0.28, transform: "translateY(20px) scale(0.76)", offset: 0.44 },
-    { opacity: 0.65, transform: "translateY(6px) scale(0.95)", offset: 0.78 },
-    { opacity: 0.8, transform: "translateY(1px) scale(1.02)", offset: 0.92 },
-    { opacity: 0.7, transform: "translateY(0) scale(1)", offset: 1 },
-  ];
-
-  const SHADE_KEYFRAMES = [
-    { opacity: 0, offset: 0 },
-    { opacity: 0.3, offset: 0.44 },
-    { opacity: 0, offset: 0.85 },
-    { opacity: 0, offset: 1 },
-  ];
+  function buildShadeFrames(at) {
+    return [
+      { opacity: 0, offset: 0 },
+      { opacity: 0.3, offset: at },
+      { opacity: 0, offset: Math.min(0.92, at + 0.38) },
+      { opacity: 0, offset: 1 },
+    ];
+  }
 
   function cancelFlipAnims() {
     activeAnims.forEach((a) => {
@@ -498,28 +626,52 @@
       clearTimeout(flipEndTimer);
       flipEndTimer = null;
     }
+    queuedToggle = null;
     isFlipping = false;
   }
 
-  function runPickUpAndFlip(durationMs) {
-    if (REDUCED_MOTION) return;
-    cancelFlipAnims();
+  function runPickUpAndFlip(spec, fromDeg, toDeg, strength) {
+    if (REDUCED_MOTION) {
+      elFlipCard.style.setProperty("--turn", `${toDeg}deg`);
+      return;
+    }
     isFlipping = true;
-    const opts = { duration: durationMs, easing: "ease-out", fill: "none" };
+    const opts = { duration: spec.ms, easing: "linear", fill: "none" };
+    const turnOpts = { duration: spec.ms, easing: "linear", fill: "forwards" };
+
+    if (elFlipCard.animate) {
+      const turnAnim = elFlipCard.animate(spec.turnFrames(fromDeg, toDeg), turnOpts);
+      activeAnims.push(turnAnim);
+    }
     if (elCardLift && elCardLift.animate) {
-      activeAnims.push(elCardLift.animate(LIFT_KEYFRAMES, opts));
+      activeAnims.push(elCardLift.animate(spec.lift(strength), opts));
     }
     if (elCardShadow && elCardShadow.animate) {
-      activeAnims.push(elCardShadow.animate(SHADOW_KEYFRAMES, opts));
+      activeAnims.push(elCardShadow.animate(buildShadowFrames(spec.at), opts));
     }
     elFaceShades.forEach((s) => {
-      if (s.animate) activeAnims.push(s.animate(SHADE_KEYFRAMES, opts));
+      if (s.animate) activeAnims.push(s.animate(buildShadeFrames(spec.at), opts));
     });
+
     flipEndTimer = setTimeout(() => {
+      elFlipCard.style.setProperty("--turn", `${toDeg}deg`);
+      activeAnims.forEach((a) => {
+        try {
+          a.cancel();
+        } catch {
+          // ignore
+        }
+      });
+      activeAnims = [];
       isFlipping = false;
       flipEndTimer = null;
-      activeAnims = [];
-    }, durationMs);
+
+      if (queuedToggle) {
+        const nextStrength = queuedToggle;
+        queuedToggle = null;
+        toggleCardFace(true, nextStrength);
+      }
+    }, spec.ms);
   }
 
   function replaySignatureMotion(delayMs = 0) {
@@ -543,21 +695,28 @@
   }
 
   /* ---------- Unified One-Tap Toggle (Front <-> Back) ---------- */
-  function toggleCardFace(animate = true) {
+  function toggleCardFace(animate = true, strengthOverride = null) {
+    if (isFlipping && animate) {
+      queuedToggle = strengthOverride ?? 0.8;
+      return;
+    }
+
     const wasBack = isShowingBack();
     const goBack = !wasBack;
-    const flipMs = DESIGN_FLIP_MS[state.design] || 900;
+    const spec = DESIGN_MOTION[state.design] || DESIGN_MOTION.editorial;
+    const strength = strengthOverride ?? (goBack ? 1.0 : 0.75);
 
     cancelConfetti();
     elCoverFace.style.transform = "";
 
-    // Always advance in the same natural direction (+180deg) like turning a real postcard
+    const fromDeg = turnDeg;
     turnDeg += 180;
-    elFlipCard.style.setProperty("--turn", `${turnDeg}deg`);
     elFlipCard.classList.toggle("is-flipped", goBack);
 
     if (animate) {
-      runPickUpAndFlip(flipMs);
+      runPickUpAndFlip(spec, fromDeg, turnDeg, strength);
+    } else {
+      elFlipCard.style.setProperty("--turn", `${turnDeg}deg`);
     }
 
     const mode = document.body.dataset.mode;
@@ -574,7 +733,7 @@
     }
 
     if (goBack && mode === "view" && PARTICLE_PRESETS[state.design]) {
-      const delay = Math.round(flipMs * 0.48);
+      const delay = Math.round(spec.ms * spec.at);
       confettiTimer = setTimeout(() => {
         confettiTimer = null;
         if (document.body.dataset.mode === "view" && isShowingBack()) {
@@ -582,7 +741,7 @@
         }
       }, delay);
     } else if (!goBack) {
-      replaySignatureMotion(animate ? Math.round(flipMs * 0.58) : 100);
+      replaySignatureMotion(animate ? Math.round(spec.ms * Math.max(0.55, spec.at)) : 100);
     }
   }
 
@@ -842,7 +1001,7 @@
       syncInputs();
       render();
       if (isShowingBack()) {
-        toggleCardFace(true);
+        toggleCardFace(true, 0.5);
       } else {
         replaySignatureMotion(80);
       }
@@ -864,7 +1023,7 @@
         (key === "title" || key === "message" || key === "wish" || key === "date") &&
         !isShowingBack()
       ) {
-        toggleCardFace(true);
+        toggleCardFace(true, 0.5);
       }
       invalidateShareLink();
       render();

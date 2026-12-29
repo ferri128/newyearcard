@@ -23,7 +23,9 @@
 | **모션 체감 부족 원인 진단 & 개선안 도출 (3사 비교)** | **Claude Opus 5.6 · Codex GPT-6.3-Astra · Gemini Helium (Medium)** | 변경 없음 (리뷰 보고) |
 | **모션 V2 체감 강화 + PDF/인쇄 제거** (`builder` 3D 플립, 들림/원근 880px, 복귀 타이밍 수정, 시그니처 2.5~4배, 눈/파티클 강화) | **Gemini Helium (Medium)** | `index.html`, `styles.css`, `designs.css`, `app.js`, `HANDOFF.md` (`d4cb17f` 푸시 완료) |
 | **전환 모션 & 추가 컬러 4종 병렬 설계** | **Claude Opus 5.6 · Codex GPT-6.3-Astra** | 변경 없음 (리뷰 보고) |
-| **원터치 양면 토글 플립 + “집어 들어 넘기기” WAAPI + 컬러 4종 추가(총 8종)** | **Gemini Helium (Medium)** *(미커밋)* | `index.html`, `styles.css`, `designs.css`, `app.js`, `functions/api/cards.js`, `HANDOFF.md` |
+| **원터치 양면 토글 플립 + “집어 들어 넘기기” WAAPI + 컬러 4종 추가(총 8종)** | **Gemini Helium (Medium)** | `index.html`, `styles.css`, `designs.css`, `app.js`, `functions/api/cards.js`, `HANDOFF.md` (`264be19` 푸시 완료) |
+| **9종 고유 전환 궤적 2라운드 토론 합의** | **Claude Opus 5.6 · Codex GPT-6.3-Astra** | 변경 없음 (리뷰 보고) |
+| **`DESIGN_MOTION` 단일 테이블 + WAAPI 단일 시계 + 9종 고유 전환 궤적 구현** | **Gemini Helium (Medium)** | `styles.css`, `app.js`, `HANDOFF.md` |
 
 ## 9종 디자인 × 4컬러 (총 36조합)
 - 디자인: `editorial`(기본), `headline`(20/27 색지), `sentence`(고운바탕 한 문장), `winter`(창가의 밤·눈), `sheep`(구름 양·니트 띠), `poster`(스위스 포스터), `sunrise`(바우하우스 첫 해), `ticket`(2027 보딩패스), `stamp`(항공엽서·우표·소인)
