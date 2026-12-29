@@ -29,6 +29,9 @@
   height: auto;
 }
 
+/* 절취 조각 래퍼는 ticket에서만 상자가 된다 */
+#flipCard :is(.cover-stub, .stub-piece) { display: contents; }
+
 /* :where로 특정도를 낮춰 디자인별 규칙이 덮어쓸 수 있게 한다 */
 #flipCard:where([data-design]:not([data-design="editorial"])) {
   & .card-face { --pad: clamp(22px, 7.5cqw, 34px); }
@@ -181,7 +184,8 @@
     opacity: 0.06;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
-  & .card-face--back > * {
+  /* .face-shade는 absolute 오버레이라 제외해야 레이아웃이 밀리지 않는다 */
+  & .card-face--back > :not(.face-shade) {
     position: relative;
     z-index: 1;
   }
@@ -263,6 +267,10 @@
   & .sheep-face { fill: #2b2621; }
   & .sheep-eye { fill: #fffdf8; }
   & .sheep-mouth { fill: none; stroke: #fffdf8; }
+  /* 도약·구르기: 땅 그림자를 뺀 몸통만 움직인다 (app.js가 .sheep-hop > .sheep-roll로 묶음) */
+  & .art-sheep > svg { overflow: visible; }
+  & .sheep-hop { transform-box: view-box; transform-origin: 90px 109px; }
+  & .sheep-roll { transform-box: view-box; transform-origin: 86px 68px; }
   &.theme-midnight .sheep-wool,
   &.theme-wine .sheep-wool { stroke: transparent; }
   /* 밝은 테마에서 흰 몸통이 묻히지 않게 뒤에 색 원 */
@@ -363,10 +371,19 @@
     aspect-ratio: 1;
     margin-bottom: 4px;
   }
-  & .sun-art::before {
-    content: "";
+  /* 하늘은 지평선 아래만 잘라내고, 해는 그 안에서 혼자 움직인다. 산(<i>)은 고정 */
+  & .sun-sky {
+    position: relative;
     grid-column: 1 / -1;
-    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    clip-path: inset(-100vh -100vw 0 -100vw);
+  }
+  & .sun-disc {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 200%;
+    border-radius: 50%;
     background: var(--c-accent);
   }
   & .sun-art > i { display: block; background: var(--c-ink); }
@@ -438,6 +455,23 @@
     color: var(--c-accent-text);
   }
   & .cover-sub { color: var(--c-ink); }
+
+  /* 주소 줄 + 바코드 = 한 장의 절취 조각. 상자가 카드 가장자리까지 닿아 %가 곧 종이 폭이다 */
+  & .cover-stub {
+    display: block;
+    position: relative;
+    z-index: 1;
+    align-self: stretch;
+    margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  }
+  & .stub-piece {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    z-index: 1;
+    padding: 0 var(--pad) var(--pad);
+  }
 
   /* 절취선 + 좌우 반원 노치 */
   & :is(.cover-bottom, .card-bottom-group) {
@@ -556,6 +590,9 @@
     transform: rotate(-9deg);
   }
   & svg.postmark-svg { height: auto; }
+  /* 어두운 카드와 밝은 우표에 걸쳐 찍히므로 양쪽 모두 3:1이 되는 중간 명도 잉크 */
+  &.theme-midnight .postmark-svg { color: #c8452f; }
+  &.theme-wine .postmark-svg { color: #476baf; }
 
   & .cover-year-block { margin: auto 0 0; padding-top: 120px; gap: 14px; }
   & .cover-year {
@@ -582,62 +619,58 @@
    Per-Design Signature Motion (single source of timing lives in app.js DESIGN_MOTION)
    Note: editorial foil sweep uses fill-mode:none so hover glare still works afterwards.
    ========================================================================== */
-#flipCard[data-design="editorial"] { --reveal-start: 0.44s; }
-#flipCard[data-design="editorial"][data-motion="play"] .cover-glare {
+#flipCard[data-design="editorial"][data-motion] .cover-glare {
   animation: motion-foil-sweep 1.05s 0.1s ease-out;
 }
 
-#flipCard[data-design="headline"] { --reveal-start: 0.30s; }
-#flipCard[data-design="headline"][data-motion="play"] .cover-year > span:first-child {
+#flipCard[data-design="headline"][data-motion] .cover-year > span:first-child {
   animation: motion-slide-left 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-#flipCard[data-design="headline"][data-motion="play"] .cover-year > span:last-child {
+#flipCard[data-design="headline"][data-motion] .cover-year > span:last-child {
   animation: motion-slide-right 0.62s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-#flipCard[data-design="sentence"] { --reveal-start: 0.52s; }
-#flipCard[data-design="sentence"][data-motion="play"] .cover-sub {
+#flipCard[data-design="sentence"][data-motion] .cover-sub {
   animation: motion-gentle-rise 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-#flipCard[data-design="winter"] { --reveal-start: 0.50s; }
-#flipCard[data-design="winter"][data-motion="play"] .art-winter {
+#flipCard[data-design="winter"][data-motion] .art-winter {
   animation: motion-window-glow 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-#flipCard[data-design="sheep"] { --reveal-start: 0.42s; }
-#flipCard[data-design="sheep"][data-motion="play"] .art-sheep {
+#flipCard[data-design="sheep"][data-motion] .art-sheep {
   animation: motion-sheep-hop 0.85s 0.06s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-#flipCard[data-design="poster"] { --reveal-start: 0.34s; }
-#flipCard[data-design="poster"][data-motion="play"] .cover-year::after {
+#flipCard[data-design="poster"][data-motion] .cover-year::after {
   transform-origin: left bottom;
   animation: motion-arc-bloom 0.82s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-#flipCard[data-design="sunrise"] { --reveal-start: 0.48s; }
-#flipCard[data-design="sunrise"][data-motion="play"] .sun-art::before {
+#flipCard[data-design="sunrise"][data-motion] .sun-disc {
   animation: motion-sunrise 1.25s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-#flipCard[data-design="ticket"] { --reveal-start: 0.34s; }
-#flipCard[data-design="ticket"][data-motion="play"] .route-line {
+#flipCard[data-design="ticket"][data-motion] .route-line {
   animation: motion-route-draw 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-#flipCard[data-design="stamp"] { --reveal-start: 0.44s; }
-#flipCard[data-design="stamp"][data-motion="play"] .postmark-svg {
+#flipCard[data-design="stamp"][data-motion] .postmark-svg {
   animation: motion-stamp-hit 0.46s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* hold: 앞면이 가려진 동안 첫 프레임에 멈춰 두었다가 play로 바뀌면 그대로 이어진다 */
+#flipCard[data-motion="hold"] .card-face--front *,
+#flipCard[data-motion="hold"] .card-face--front *::before,
+#flipCard[data-motion="hold"] .card-face--front *::after { animation-play-state: paused !important; }
 
 /* Mobile-friendly one-time greeting nudge when card first appears */
 #flipCard[data-hello="true"] .card-face--front {
   animation: motion-hello-tilt 1.05s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Pause ambient snow when flipped to back face (saves battery/GPU), but not during the exit */
-#flipCard[data-design="winter"].is-flipped:not([data-exit]) .card-face--front::before {
+/* Pause ambient snow while hidden, and under the exit's own snow (never more than two moving layers) */
+#flipCard[data-design="winter"]:is(.is-flipped, [data-exit]) .card-face--front::before {
   animation-play-state: paused;
 }
 
@@ -650,18 +683,21 @@
 /* 카드 밖으로 나가는 조각(티켓·해)이 페이지 스크롤 영역을 늘리지 않게 한다 */
 .canvas:has(#flipCard[data-exit]) { overflow: clip; }
 
-/* sentence: 글자 단위로 떠오르기 */
-#flipCard :is(.exit-word, .exit-char) { display: inline-block; }
-#flipCard .exit-word { max-width: 100%; }
+/* sentence: 원문은 숨기기만 하고, 같은 줄바꿈의 복제 레이어에서 단어가 떠오른다 */
+#flipCard[data-design="sentence"] .exit-lines {
+  position: absolute;
+  max-width: none;
+  margin: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#flipCard .exit-line { display: block; }
+#flipCard .exit-word { display: inline-block; }
 
-/* winter: 밤이 내려앉고 창이 켜지면 흰 눈이 세 겹으로 쏟아진다 */
-#flipCard[data-design="winter"][data-exit] {
-  & :is(.cover-top, .cover-year, .cover-sub, .cover-meta, .cover-meta strong, .cover-cta) {
-    color: #fffaf0;
-    text-shadow: none;
-    transition: color 0.26s ease-out;
-  }
-  & .art-winter { color: #f4c95d; transition: color 0.26s ease-out; }
+/* winter: 밤이 내려앉고 창이 켜지면 눈 두 겹이 글자 뒤로 지난다.
+   글자색 전환은 app.js가 밤과 같은 시계로 처리한다. 눈은 흰 글자와 3:1을 유지하도록 흐리게 */
+#flipCard[data-design="winter"][data-exit] :is(.cover-top, .cover-year-block, .cover-bottom) {
+  text-shadow: none;
 }
 #flipCard .exit-night {
   position: absolute;
@@ -680,111 +716,79 @@
 }
 #flipCard .exit-snow {
   position: absolute;
-  left: -48px;
-  right: -48px;
+  left: -24px;
+  right: -24px;
   bottom: 0;
+  z-index: 0;
   pointer-events: none;
 }
 #flipCard .exit-snow--far {
-  z-index: 0;
-  top: -220px;
+  top: -160px;
   background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.75) 1.2px, rgba(255, 255, 255, 0) 1.9px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.7) 1.6px, rgba(255, 255, 255, 0) 2.4px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.8) 1.4px, rgba(255, 255, 255, 0) 2.1px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.6) 1.9px, rgba(255, 255, 255, 0) 2.8px);
-  background-size: 61px 83px, 97px 71px, 79px 127px, 113px 101px;
-  background-position: 0 0, 23px 31px, 47px 90px, 71px 12px;
-}
-#flipCard .exit-snow--mid {
-  z-index: 2;
-  top: -390px;
-  background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 1) 2.4px, rgba(255, 255, 255, 0) 3.4px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.92) 3px, rgba(255, 255, 255, 0) 4.2px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.95) 2.7px, rgba(255, 255, 255, 0) 3.8px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.85) 3.4px, rgba(255, 255, 255, 0) 4.8px);
-  background-size: 109px 157px, 151px 113px, 131px 199px, 187px 173px;
-  background-position: 11px 7px, 61px 73px, 94px 128px, 38px 51px;
+    radial-gradient(circle, rgba(200, 216, 238, 0.42) 1.3px, rgba(200, 216, 238, 0) 2.1px),
+    radial-gradient(circle, rgba(200, 216, 238, 0.42) 1.8px, rgba(200, 216, 238, 0) 2.7px);
+  background-size: 61px 83px, 97px 71px;
+  background-position: 0 0, 23px 31px;
 }
 #flipCard .exit-snow--near {
-  z-index: 3;
-  top: -650px;
+  top: -280px;
   background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.95) 4.5px, rgba(255, 255, 255, 0) 8px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.85) 6px, rgba(255, 255, 255, 0) 11px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.9) 5.2px, rgba(255, 255, 255, 0) 9px);
-  background-size: 193px 251px, 241px 211px, 277px 337px;
-  background-position: 29px 17px, 131px 149px, 78px 205px;
+    radial-gradient(circle, rgba(200, 216, 238, 0.46) 3px, rgba(200, 216, 238, 0) 4.4px),
+    radial-gradient(circle, rgba(200, 216, 238, 0.4) 4.2px, rgba(200, 216, 238, 0) 6.4px);
+  background-size: 109px 157px, 187px 173px;
+  background-position: 11px 7px, 38px 51px;
 }
 
-/* sunrise: 반원을 온전한 원으로 바꾸고(지평선 아래는 clip-path로 가림) 카드 위로 넘어가게 한다 */
+/* sunrise: 해가 카드 위쪽 가장자리를 넘어간다 */
 #flipCard[data-design="sunrise"][data-exit] {
   & .card-face--front { overflow: visible; }
-  & .sun-art::before {
-    height: 200%;
-    border-radius: 50%;
-    clip-path: inset(0 0 50% 0); /* WAAPI가 덮어쓰기 전/미지원 시에도 반원 유지 */
-  }
+  & .cover-top { z-index: 2; }
 }
 
-/* ticket: 절취선 아래 전체(주소 줄 + 바코드)가 한 장의 종이로 뜯긴다 */
+/* ticket: 오른쪽부터 뜯겨 나가는 조각.
+   .exit-hole(빈자리) < .stub-piece(아직 붙은 왼쪽) < .exit-torn(뜯긴 오른쪽 복제) */
 #flipCard[data-design="ticket"][data-exit] {
   & .card-face--front { overflow: visible; }
-  /* .face-shade(z 6)는 카드 사각형에만 깔리므로 조각은 그 위로 올린다 */
-  & .cover-bottom { z-index: 8; }
-  & .cover-bottom::before,
-  & .cover-bottom::after { display: none; }
-  & .art-barcode {
-    z-index: 7;
-    overflow: visible;
-    filter: drop-shadow(0 8px 10px rgba(28, 26, 23, 0.2));
-  }
-
-  /* 뜯긴 조각의 종이 */
-  & .art-barcode::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: calc(-1 * var(--stub-dy, 0px));
-    left: calc(-1 * var(--pad) - 1px);
-    right: calc(-1 * var(--pad) - 1px);
-    bottom: calc(-1 * var(--pad) - 1px);
-    border: 1px solid var(--c-line);
-    border-top: 0;
-    border-radius: 0 0 16px 16px;
+  & .cover-stub { z-index: 8; } /* .face-shade(z 6)는 카드 사각형에만 깔리므로 그 위로 */
+  & .stub-piece {
+    border-radius: 0 0 15px 15px;
     background: var(--c-bg);
-    clip-path: polygon(
-      0 13px, 5px 12px, 9px 9px, 12px 5px, 13px 0,
-      18% 3px, 26% 0, 33% 4px, 41% 1px, 50% 3px, 58% 0, 66% 4px, 75% 1px, 83% 3px,
-      calc(100% - 13px) 0, calc(100% - 12px) 5px, calc(100% - 9px) 9px, calc(100% - 5px) 12px, 100% 13px,
-      100% 100%, 0 100%);
   }
-
-  /* 본체에 남는 빈자리: 페이지 배경색 + 찢긴 단면 그늘 */
-  & .card-face--front::after {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    top: calc(var(--tear-y, 100%) - 13px);
-    left: -1px;
-    right: -1px;
-    bottom: -1px;
-    border-radius: 0 0 16px 16px;
-    pointer-events: none;
-    background: linear-gradient(rgba(28, 26, 23, 0) 12px, rgba(28, 26, 23, 0.26) 13px, rgba(28, 26, 23, 0) 44px) var(--bg);
-    clip-path: polygon(
-      0 0, 5px 1px, 9px 4px, 12px 8px, 13px 13px,
-      18% 16px, 26% 13px, 33% 17px, 41% 14px, 50% 16px, 58% 13px, 66% 17px, 75% 14px, 83% 16px,
-      calc(100% - 13px) 13px, calc(100% - 12px) 8px, calc(100% - 9px) 4px, calc(100% - 5px) 1px, 100% 0,
-      100% 100%, 0 100%);
-  }
+}
+#flipCard .exit-hole {
+  position: absolute;
+  z-index: 0;
+  inset: -13px -1px -1px;
+  border-radius: 0 0 16px 16px;
+  pointer-events: none;
+  background: linear-gradient(rgba(28, 26, 23, 0) 12px, rgba(28, 26, 23, 0.26) 13px, rgba(28, 26, 23, 0) 44px) var(--bg);
+  clip-path: polygon(
+    0 0, 5px 1px, 9px 4px, 12px 8px, 13px 13px,
+    18% 16px, 26% 13px, 33% 17px, 41% 14px, 50% 16px, 58% 13px, 66% 17px, 75% 14px, 83% 16px,
+    calc(100% - 13px) 13px, calc(100% - 12px) 8px, calc(100% - 9px) 4px, calc(100% - 5px) 1px, 100% 0,
+    100% 100%, 0 100%);
+}
+#flipCard .exit-torn {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transform-origin: 0 0;
+  filter: drop-shadow(0 6px 8px rgba(28, 26, 23, 0.2));
+}
+#flipCard .exit-cut { display: block; height: 100%; }
+#flipCard .exit-cut .stub-piece {
+  height: 100%;
+  clip-path: polygon(
+    0 13px, 5px 12px, 9px 9px, 12px 5px, 13px 0,
+    18% 3px, 26% 0, 33% 4px, 41% 1px, 50% 3px, 58% 0, 66% 4px, 75% 1px, 83% 3px,
+    calc(100% - 13px) 0, calc(100% - 12px) 5px, calc(100% - 9px) 9px, calc(100% - 5px) 12px, 100% 13px,
+    100% 100%, 0 100%);
 }
 
 /* stamp: 소인이 찍히는 순간 번지는 잉크 링 (.postmark-svg와 같은 자리) */
-#flipCard[data-design="stamp"][data-exit] .postmark-svg {
+#flipCard[data-design="stamp"][data-exit]:not(.theme-midnight, .theme-wine) .postmark-svg {
   color: var(--c-ink);
-  transition: color 0.2s ease-out;
 }
 #flipCard .exit-ring {
   position: absolute;
@@ -834,7 +838,7 @@
   100% { opacity: 1; transform: scale(1) rotate(0deg); }
 }
 @keyframes motion-sunrise {
-  from { opacity: 0.15; transform: translateY(100%); }
+  from { opacity: 0.15; transform: translateY(50%); }
   to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes motion-route-draw {
@@ -857,9 +861,8 @@
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   #flipCard[data-design="winter"] .card-face--front::before,
-  #flipCard[data-motion="play"] .card-face--front *,
-  #flipCard[data-motion="play"] .cover-year::after,
-  #flipCard[data-motion="play"] .sun-art::before,
+  #flipCard[data-motion] .card-face--front *,
+  #flipCard[data-motion] .cover-year::after,
   #flipCard[data-hello="true"] .card-face--front { animation: none !important; }
 }
 
