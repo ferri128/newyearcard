@@ -44,7 +44,17 @@
     },
   };
 
-  const VALID_THEMES = new Set(["white", "butter", "forest", "midnight"]);
+  const VALID_THEMES = new Set([
+    "white",
+    "butter",
+    "forest",
+    "midnight",
+    "camellia",
+    "glacier",
+    "latte",
+    "wine",
+  ]);
+  const DARK_THEMES = new Set(["midnight", "wine"]);
   const VALID_DESIGNS = new Set([
     "editorial",
     "headline",
@@ -63,9 +73,9 @@
     sentence: 1050,
     winter: 1000,
     sheep: 850,
-    poster: 700,
+    poster: 720,
     sunrise: 960,
-    ticket: 680,
+    ticket: 700,
     stamp: 880,
   };
   const TILT_DESIGNS = new Set(["editorial", "winter", "sheep", "stamp"]);
@@ -80,6 +90,10 @@
     butter: ["#c84f30", "#2f5b4f", "#231f1a", "#e0a53f"],
     forest: ["#2f5b4f", "#c0512f", "#d6a756", "#31423a"],
     midnight: ["#f4c95d", "#e8785c", "#9ec1ff", "#f4f5f7"],
+    camellia: ["#b4283c", "#e496a1", "#2e1719", "#d6a756"],
+    glacier: ["#1f5488", "#7ca6cb", "#13222f", "#d8e5f0"],
+    latte: ["#86351a", "#b68863", "#2c1d14", "#f0e1cf"],
+    wine: ["#f0b98a", "#e88b9c", "#f9ece4", "#b56c7e"],
   };
 
   const CARD_PATH_RE = /^\/c\/([2-9a-hj-km-np-z]{6,10})\/?$/i;
@@ -107,14 +121,20 @@
   let confettiTimer = null;
   let confettiRaf = null;
   let motionTimer = null;
-  let liftTimer = null;
+  let flipEndTimer = null;
+  let isFlipping = false;
+  let turnDeg = 180; // builder starts on back (180deg); view starts on front (0deg)
+  let activeAnims = [];
 
   const $ = (id) => document.getElementById(id);
 
   const elCardScene = $("cardScene");
+  const elCardLift = $("cardLift");
+  const elCardShadow = elCardScene.querySelector(".card-shadow");
   const elFlipCard = $("flipCard");
   const elCoverFace = $("coverFace");
   const elCardFaceBack = $("card");
+  const elFaceShades = elCardScene.querySelectorAll(".face-shade");
   const elStatusBox = $("statusBox");
   const elStatusText = $("statusText");
   const elBtnStatusHome = $("btnStatusHome");
@@ -311,7 +331,7 @@
 
     const palette =
       preset.mode === "snow"
-        ? state.theme === "midnight"
+        ? DARK_THEMES.has(state.theme)
           ? ["#ffffff", "#dce8f2", "#bcd0e2"]
           : ["#8fa8bf", "#6f8da9", "#a9bdd0"]
         : preset.mode === "warm"
@@ -439,15 +459,67 @@
     confettiRaf = requestAnimationFrame(tick);
   }
 
-  function triggerFlipLift() {
+  /* ---------- Tactile "Pick Up & Flip" WAAPI Choreography ---------- */
+  const LIFT_KEYFRAMES = [
+    { transform: "translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 0 },
+    { transform: "translate3d(0, 3px, 0) scale(0.985) rotateX(2deg) rotateZ(0deg)", offset: 0.14 },
+    { transform: "translate3d(0, -24px, 56px) scale(1.045) rotateX(6deg) rotateZ(-2.2deg)", offset: 0.44 },
+    { transform: "translate3d(0, -6px, 14px) scale(1.012) rotateX(1.5deg) rotateZ(0.6deg)", offset: 0.78 },
+    { transform: "translate3d(0, 2px, 0) scale(0.996) rotateX(0deg) rotateZ(0deg)", offset: 0.92 },
+    { transform: "translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 1 },
+  ];
+
+  const SHADOW_KEYFRAMES = [
+    { opacity: 0.7, transform: "translateY(0) scale(1)", offset: 0 },
+    { opacity: 0.85, transform: "translateY(2px) scale(0.97)", offset: 0.14 },
+    { opacity: 0.28, transform: "translateY(20px) scale(0.76)", offset: 0.44 },
+    { opacity: 0.65, transform: "translateY(6px) scale(0.95)", offset: 0.78 },
+    { opacity: 0.8, transform: "translateY(1px) scale(1.02)", offset: 0.92 },
+    { opacity: 0.7, transform: "translateY(0) scale(1)", offset: 1 },
+  ];
+
+  const SHADE_KEYFRAMES = [
+    { opacity: 0, offset: 0 },
+    { opacity: 0.3, offset: 0.44 },
+    { opacity: 0, offset: 0.85 },
+    { opacity: 0, offset: 1 },
+  ];
+
+  function cancelFlipAnims() {
+    activeAnims.forEach((a) => {
+      try {
+        a.cancel();
+      } catch {
+        // ignore
+      }
+    });
+    activeAnims = [];
+    if (flipEndTimer) {
+      clearTimeout(flipEndTimer);
+      flipEndTimer = null;
+    }
+    isFlipping = false;
+  }
+
+  function runPickUpAndFlip(durationMs) {
     if (REDUCED_MOTION) return;
-    if (liftTimer) clearTimeout(liftTimer);
-    elCardScene.classList.add("is-lifting");
-    const flipMs = DESIGN_FLIP_MS[state.design] || 900;
-    liftTimer = setTimeout(() => {
-      elCardScene.classList.remove("is-lifting");
-      liftTimer = null;
-    }, Math.round(flipMs * 0.62));
+    cancelFlipAnims();
+    isFlipping = true;
+    const opts = { duration: durationMs, easing: "ease-out", fill: "none" };
+    if (elCardLift && elCardLift.animate) {
+      activeAnims.push(elCardLift.animate(LIFT_KEYFRAMES, opts));
+    }
+    if (elCardShadow && elCardShadow.animate) {
+      activeAnims.push(elCardShadow.animate(SHADOW_KEYFRAMES, opts));
+    }
+    elFaceShades.forEach((s) => {
+      if (s.animate) activeAnims.push(s.animate(SHADE_KEYFRAMES, opts));
+    });
+    flipEndTimer = setTimeout(() => {
+      isFlipping = false;
+      flipEndTimer = null;
+      activeAnims = [];
+    }, durationMs);
   }
 
   function replaySignatureMotion(delayMs = 0) {
@@ -466,63 +538,88 @@
     }
   }
 
-  /* ---------- Mode & 3D Flip Controls ---------- */
-  function showFrontCover(fromFlipBack = false) {
-    cancelConfetti();
-    elCoverFace.style.transform = "";
-    if (fromFlipBack) triggerFlipLift();
-    elFlipCard.classList.remove("is-flipped");
-    elBtnReplayCover.classList.add("is-hidden");
-    elBtnMakeOwn.classList.add("is-hidden");
-    syncFaceAccessibility(false, "view");
-    // Wait until cover rotates back into view before firing signature motion
-    const waitMs = fromFlipBack ? Math.round((DESIGN_FLIP_MS[state.design] || 900) * 0.62) : 120;
-    replaySignatureMotion(waitMs);
+  function isShowingBack() {
+    return elFlipCard.classList.contains("is-flipped");
   }
 
-  function flipToMessage() {
-    if (elFlipCard.classList.contains("is-flipped")) return;
-    elCoverFace.style.transform = "";
-    triggerFlipLift();
-    elFlipCard.classList.add("is-flipped");
-    elBtnReplayCover.classList.remove("is-hidden");
-    if (isSharedRecipient) {
-      elBtnMakeOwn.classList.remove("is-hidden");
-    }
-    syncFaceAccessibility(true, "view");
+  /* ---------- Unified One-Tap Toggle (Front <-> Back) ---------- */
+  function toggleCardFace(animate = true) {
+    const wasBack = isShowingBack();
+    const goBack = !wasBack;
+    const flipMs = DESIGN_FLIP_MS[state.design] || 900;
 
-    if (PARTICLE_PRESETS[state.design]) {
-      const delay = Math.round((DESIGN_FLIP_MS[state.design] || 900) * 0.5);
+    cancelConfetti();
+    elCoverFace.style.transform = "";
+
+    // Always advance in the same natural direction (+180deg) like turning a real postcard
+    turnDeg += 180;
+    elFlipCard.style.setProperty("--turn", `${turnDeg}deg`);
+    elFlipCard.classList.toggle("is-flipped", goBack);
+
+    if (animate) {
+      runPickUpAndFlip(flipMs);
+    }
+
+    const mode = document.body.dataset.mode;
+    syncFaceAccessibility(goBack, mode === "view" ? "view" : "builder-toggle");
+
+    if (mode === "view") {
+      elBtnReplayCover.classList.remove("is-hidden");
+      elBtnReplayCover.textContent = goBack ? "앞면 보기" : "뒷면 보기";
+      if (isSharedRecipient) {
+        elBtnMakeOwn.classList.toggle("is-hidden", !goBack);
+      }
+    } else {
+      document.body.dataset.previewFront = goBack ? "false" : "true";
+    }
+
+    if (goBack && mode === "view" && PARTICLE_PRESETS[state.design]) {
+      const delay = Math.round(flipMs * 0.48);
       confettiTimer = setTimeout(() => {
         confettiTimer = null;
-        if (document.body.dataset.mode === "view" && elFlipCard.classList.contains("is-flipped")) {
+        if (document.body.dataset.mode === "view" && isShowingBack()) {
           fireConfetti();
         }
       }, delay);
+    } else if (!goBack) {
+      replaySignatureMotion(animate ? Math.round(flipMs * 0.58) : 100);
     }
+  }
+
+  function setFaceImmediate(showBack) {
+    cancelConfetti();
+    cancelFlipAnims();
+    elCoverFace.style.transform = "";
+    turnDeg = showBack ? 180 : 0;
+    elFlipCard.style.setProperty("--turn", `${turnDeg}deg`);
+    elFlipCard.classList.toggle("is-flipped", showBack);
   }
 
   function setMode(mode) {
     cancelConfetti();
+    cancelFlipAnims();
     delete document.body.dataset.previewFront;
     document.body.dataset.mode = mode;
     document.body.dataset.recipient = isSharedRecipient ? "true" : "false";
 
     if (mode === "view") {
+      setFaceImmediate(false);
       elBtnToggleMode.textContent = "편집하기";
+      elBtnReplayCover.classList.remove("is-hidden");
+      elBtnReplayCover.textContent = "뒷면 보기";
       elBtnMakeOwn.classList.add("is-hidden");
-      showFrontCover(false);
+      syncFaceAccessibility(false, "view");
+      replaySignatureMotion(120);
       if (!REDUCED_MOTION) {
         elFlipCard.dataset.hello = "true";
         setTimeout(() => delete elFlipCard.dataset.hello, 1200);
       }
     } else {
       if (motionTimer) clearTimeout(motionTimer);
+      setFaceImmediate(true);
       elBtnToggleMode.textContent = "미리보기";
       elBtnReplayCover.classList.add("is-hidden");
       elBtnMakeOwn.classList.add("is-hidden");
-      elCoverFace.style.transform = "";
-      elFlipCard.classList.remove("is-flipped");
       syncFaceAccessibility(false, "builder");
     }
   }
@@ -549,8 +646,7 @@
 
   /* ---------- Subtle 3D Tilt & Foil Glare bound to stable #cardScene ---------- */
   elCardScene.addEventListener("pointermove", (e) => {
-    if (REDUCED_MOTION || document.body.dataset.mode !== "view") return;
-    if (elFlipCard.classList.contains("is-flipped")) return;
+    if (REDUCED_MOTION || isFlipping || isShowingBack()) return;
     if (e.pointerType !== "mouse") return;
 
     const r = elCardScene.getBoundingClientRect();
@@ -572,20 +668,17 @@
     elCoverFace.style.transform = "";
   });
 
-  elCoverFace.addEventListener("click", () => {
-    if (document.body.dataset.previewFront === "true") {
-      triggerFlipLift();
-      delete document.body.dataset.previewFront;
-      syncFaceAccessibility(false, "builder");
-      return;
-    }
-    if (document.body.dataset.mode !== "view") return;
-    flipToMessage();
+  /* Unified click handler: tap anywhere on card to toggle front <-> back */
+  elCardScene.addEventListener("click", (e) => {
+    // Do not flip when dragging to select message text
+    const sel = window.getSelection && window.getSelection().toString();
+    if (sel && sel.trim().length > 0) return;
+    if (e.target && e.target.closest("a, input, textarea")) return;
+    toggleCardFace(true);
   });
 
   elBtnReplayCover.addEventListener("click", () => {
-    showFrontCover(true);
-    elCoverFace.focus({ preventScroll: true });
+    toggleCardFace(true);
   });
 
   /* ---------- API: Create & Load Shared Card ---------- */
@@ -745,16 +838,14 @@
       const next = btn.dataset.design;
       if (!VALID_DESIGNS.has(next)) return;
       state.design = next;
-      document.body.dataset.previewFront = "true";
       invalidateShareLink();
       syncInputs();
       render();
-      elCoverFace.inert = false;
-      elCoverFace.removeAttribute("aria-hidden");
-      elCardFaceBack.inert = true;
-      elCardFaceBack.setAttribute("aria-hidden", "true");
-      triggerFlipLift();
-      replaySignatureMotion(Math.round((DESIGN_FLIP_MS[state.design] || 900) * 0.45));
+      if (isShowingBack()) {
+        toggleCardFace(true);
+      } else {
+        replaySignatureMotion(80);
+      }
     });
   });
 
@@ -769,9 +860,11 @@
   ].forEach(([key, el]) => {
     el.addEventListener("input", () => {
       state[key] = el.value;
-      if (key === "title" || key === "message" || key === "wish" || key === "date") {
-        delete document.body.dataset.previewFront;
-        syncFaceAccessibility(false, "builder");
+      if (
+        (key === "title" || key === "message" || key === "wish" || key === "date") &&
+        !isShowingBack()
+      ) {
+        toggleCardFace(true);
       }
       invalidateShareLink();
       render();

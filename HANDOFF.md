@@ -21,7 +21,9 @@
 | **9종 디자인별 맞춤 모션 의견 수집 (3사 비교)** | **Claude Opus 5.6 · Codex GPT-6.3-Astra · Gemini Helium (Medium)** | 변경 없음 (리뷰 보고) |
 | **9종 디자인별 맞춤 모션 구현** (`--flip-ms`, 시그니처 1동작, 파티클 분기, 틸트/글레어/블러 절제) | **Gemini Helium (Medium)** | `styles.css`, `designs.css`, `app.js`, `HANDOFF.md` (`e3a0521` 푸시 완료) |
 | **모션 체감 부족 원인 진단 & 개선안 도출 (3사 비교)** | **Claude Opus 5.6 · Codex GPT-6.3-Astra · Gemini Helium (Medium)** | 변경 없음 (리뷰 보고) |
-| **모션 V2 체감 강화 + PDF/인쇄 제거** (`builder` 3D 플립, 들림/원근 880px, 복귀 타이밍 수정, 시그니처 2.5~4배, 눈/파티클 강화) | **Gemini Helium (Medium)** *(미커밋)* | `index.html`, `styles.css`, `designs.css`, `app.js`, `HANDOFF.md` |
+| **모션 V2 체감 강화 + PDF/인쇄 제거** (`builder` 3D 플립, 들림/원근 880px, 복귀 타이밍 수정, 시그니처 2.5~4배, 눈/파티클 강화) | **Gemini Helium (Medium)** | `index.html`, `styles.css`, `designs.css`, `app.js`, `HANDOFF.md` (`d4cb17f` 푸시 완료) |
+| **전환 모션 & 추가 컬러 4종 병렬 설계** | **Claude Opus 5.6 · Codex GPT-6.3-Astra** | 변경 없음 (리뷰 보고) |
+| **원터치 양면 토글 플립 + “집어 들어 넘기기” WAAPI + 컬러 4종 추가(총 8종)** | **Gemini Helium (Medium)** *(미커밋)* | `index.html`, `styles.css`, `designs.css`, `app.js`, `functions/api/cards.js`, `HANDOFF.md` |
 
 ## 9종 디자인 × 4컬러 (총 36조합)
 - 디자인: `editorial`(기본), `headline`(20/27 색지), `sentence`(고운바탕 한 문장), `winter`(창가의 밤·눈), `sheep`(구름 양·니트 띠), `poster`(스위스 포스터), `sunrise`(바우하우스 첫 해), `ticket`(2027 보딩패스), `stamp`(항공엽서·우표·소인)
@@ -32,5 +34,6 @@
 2. 재배포 후 실제 브라우저·휴대폰에서 9종 디자인 × 4테마 전환, 3D 뒤집기, A5 인쇄, 기존 `/c/efsj5g` 하위호환 확인
 
 ## 주의
+- **배포 자동화 승인됨 (newyearcard 한정)**: 사용자 요청으로 `newyearcard` 프로젝트 변경분은 작업 완료 후 별도 확인 없이 커밋·푸시하여 Cloudflare Pages 자동 재배포 진행.
 - `wrangler.toml`의 KV Namespace ID를 임의로 변경하거나 placeholder로 되돌리지 말 것.
 - API 토큰, 비밀번호 등 민감 정보는 저장소나 문서에 기록하지 말 것.

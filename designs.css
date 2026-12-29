@@ -150,7 +150,8 @@
 #flipCard[data-design="winter"] {
   --snow: color-mix(in srgb, var(--c-muted) 42%, var(--c-bg));
 
-  &.theme-midnight { --snow: color-mix(in srgb, var(--c-ink) 62%, var(--c-bg)); }
+  &.theme-midnight,
+  &.theme-wine { --snow: color-mix(in srgb, var(--c-ink) 62%, var(--c-bg)); }
 
   & .card-face { border-radius: 14px; }
 
@@ -623,7 +624,7 @@
 
 #flipCard[data-design="poster"] {
   --flip-ms: 0.72s;
-  --flip-ease: cubic-bezier(0.75, 0, 0.2, 1);
+  --flip-ease: cubic-bezier(0.55, 0, 0.2, 1.12);
   --reveal-start: 0.34s;
 }
 #flipCard[data-design="poster"][data-motion="play"] .cover-year::after {
@@ -642,7 +643,7 @@
 
 #flipCard[data-design="ticket"] {
   --flip-ms: 0.7s;
-  --flip-ease: cubic-bezier(0.6, 0, 0.2, 1);
+  --flip-ease: cubic-bezier(0.55, 0, 0.2, 1.12);
   --reveal-start: 0.34s;
 }
 #flipCard[data-design="ticket"][data-motion="play"] .route-line {

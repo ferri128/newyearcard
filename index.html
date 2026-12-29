@@ -42,12 +42,15 @@
         <button type="button" id="btnStatusHome" class="btn-ghost is-hidden">새 카드 만들기</button>
       </div>
 
-      <!-- 3D Flip Scene (pointer events bound here so tilted edge never flickers) -->
+      <!-- 3D Flip Scene (click anywhere to toggle front <-> back) -->
       <div id="cardScene" class="card-scene">
+        <div class="card-shadow" aria-hidden="true"></div>
+        <div id="cardLift" class="card-lift">
         <div id="flipCard" class="flip-card theme-white" data-design="editorial">
           <!-- Front Face -->
-          <button type="button" id="coverFace" class="card-face card-face--front" aria-label="눌러서 신년 카드 열기">
+          <button type="button" id="coverFace" class="card-face card-face--front" aria-label="눌러서 신년 카드 뒤집기">
             <span class="cover-glare" aria-hidden="true"></span>
+            <span class="face-shade" aria-hidden="true"></span>
             <span class="cover-top">Happy New Year</span>
 
             <!-- Winter window SVG (shown only on data-design="winter") -->
@@ -153,6 +156,7 @@
 
           <!-- Back Face: Clean letter side -->
           <article id="card" class="card-face card-face--back" aria-live="polite">
+            <span class="face-shade" aria-hidden="true"></span>
             <div class="card-body-wrap">
               <p class="card-to reveal-item" id="cardTo">To. 소중한 사람에게</p>
               <h2 class="card-title reveal-item" id="cardTitle">따뜻하고 기분 좋은 일만<br />가득한 한 해가 되길 바라요</h2>
@@ -172,10 +176,11 @@
             </div>
           </article>
         </div>
+        </div>
       </div>
 
       <div class="canvas-actions">
-        <button type="button" id="btnReplayCover" class="btn-ghost is-hidden">앞면 보기</button>
+        <button type="button" id="btnReplayCover" class="btn-ghost is-hidden">카드 뒤집기</button>
         <button type="button" id="btnMakeOwn" class="btn-text is-hidden">나도 카드 보내기</button>
       </div>
     </section>
@@ -226,6 +231,22 @@
           <button type="button" class="theme-btn" data-theme="midnight">
             <span class="dot dot-midnight" aria-hidden="true"></span>
             미드나잇
+          </button>
+          <button type="button" class="theme-btn" data-theme="camellia">
+            <span class="dot dot-camellia" aria-hidden="true"></span>
+            동백
+          </button>
+          <button type="button" class="theme-btn" data-theme="glacier">
+            <span class="dot dot-glacier" aria-hidden="true"></span>
+            살얼음
+          </button>
+          <button type="button" class="theme-btn" data-theme="latte">
+            <span class="dot dot-latte" aria-hidden="true"></span>
+            라떼
+          </button>
+          <button type="button" class="theme-btn" data-theme="wine">
+            <span class="dot dot-wine" aria-hidden="true"></span>
+            뱅쇼
           </button>
         </div>
       </div>

@@ -1,6 +1,15 @@
 // POST /api/cards — 새 신년 카드 저장 후 짧은 링크 ID 반환
 
-const VALID_THEMES = new Set(["white", "butter", "forest", "midnight"]);
+const VALID_THEMES = new Set([
+  "white",
+  "butter",
+  "forest",
+  "midnight",
+  "camellia",
+  "glacier",
+  "latte",
+  "wine",
+]);
 const VALID_DESIGNS = new Set(["editorial", "headline", "sentence", "winter", "sheep", "poster", "sunrise", "ticket", "stamp"]);
 const ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"; // 혼동 문자(0,1,i,l,o) 제외
 const ID_LENGTH = 8;

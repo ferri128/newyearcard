@@ -310,6 +310,42 @@ body[data-mode="view"] .panel {
   --c-accent-text: #f4c95d; /* 11.2:1 */
 }
 
+.flip-card.theme-camellia {
+  --c-bg: #f6e1df;
+  --c-ink: #2e1719;
+  --c-muted: #70494b;
+  --c-line: #e4c6c4;
+  --c-accent: #b4283c;
+  --c-accent-text: #a52235; /* >= 5.1:1 */
+}
+
+.flip-card.theme-glacier {
+  --c-bg: #dfeaf2;
+  --c-ink: #13222f;
+  --c-muted: #48596a;
+  --c-line: #c4d5e2;
+  --c-accent: #1f5488;
+  --c-accent-text: #1f5488; /* 6.4:1 */
+}
+
+.flip-card.theme-latte {
+  --c-bg: #e4d0bc;
+  --c-ink: #2c1d14;
+  --c-muted: #624a3a;
+  --c-line: #ceb59d;
+  --c-accent: #86351a;
+  --c-accent-text: #86351a; /* 5.5:1 */
+}
+
+.flip-card.theme-wine {
+  --c-bg: #3b1420;
+  --c-ink: #f9ece4;
+  --c-muted: #d3aeab;
+  --c-line: #5d2b3a;
+  --c-accent: #f0b98a;
+  --c-accent-text: #f0b98a; /* 9.2:1 */
+}
+
 /* ==========================================================================
    3D Postcard Flip Scene
    ========================================================================== */
@@ -326,15 +362,48 @@ body[data-mode="view"] .panel {
 }
 
 .card-scene {
+  position: relative;
   width: min(100%, 440px);
-  perspective: 880px;
+  perspective: 1120px;
   container-type: inline-size;
-  transition: transform 0.55s var(--ease-editorial);
+  cursor: pointer;
 }
 
-/* Tactile lift during flip */
-.card-scene.is-lifting {
-  transform: translateY(-16px) scale(1.035);
+/* Dedicated floor shadow layer (GPU-only transform + opacity) */
+.card-shadow {
+  position: absolute;
+  inset: 14px 10px -8px;
+  border-radius: 16px;
+  background: rgba(24, 20, 16, 0.24);
+  filter: blur(22px);
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 0;
+  transform-origin: center center;
+}
+
+.card-lift {
+  position: relative;
+  z-index: 1;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+/* Directional paper sheen during flip */
+.face-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    rgba(0, 0, 0, 0) 20%,
+    rgba(0, 0, 0, 0.22) 52%,
+    rgba(255, 255, 255, 0.16) 72%,
+    rgba(0, 0, 0, 0) 100%
+  );
 }
 
 /* Hide design-specific decorative slots by default (activated in designs.css) */
@@ -363,17 +432,14 @@ body[data-mode="view"] .panel {
   transition: transform var(--flip-ms) var(--flip-ease);
 }
 
-/* Builder shows message side by default; clicking a design flips to front cover smoothly */
+/* Builder and view share the exact same cumulative rotateY(--turn) engine */
 body[data-mode="builder"] .flip-card {
-  transform: rotateY(180deg);
+  transform: rotateY(var(--turn, 180deg));
 }
 
-body[data-mode="builder"][data-preview-front="true"] .flip-card {
-  transform: rotateY(0deg);
-}
-
+body[data-mode="view"] .flip-card,
 body[data-mode="view"] .flip-card.is-flipped {
-  transform: rotateY(180deg);
+  transform: rotateY(var(--turn, 0deg));
 }
 
 .card-face {
@@ -428,7 +494,8 @@ body[data-mode="view"] .flip-card.is-flipped {
   mix-blend-mode: multiply;
 }
 
-.flip-card.theme-midnight .cover-glare {
+.flip-card.theme-midnight .cover-glare,
+.flip-card.theme-wine .cover-glare {
   background: radial-gradient(
     circle at var(--mx, 50%) var(--my, 50%),
     rgba(244, 201, 93, 0.34) 0%,
@@ -526,6 +593,8 @@ body[data-mode="view"] .flip-card.is-flipped {
   justify-content: space-between;
   gap: 32px;
   transform: rotateY(180deg);
+  cursor: pointer;
+  position: relative;
 }
 
 /* Staggered reveal synchronized with per-design flip timing (blur removed for crispness & GPU perf) */
@@ -816,6 +885,10 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
 .dot-butter { background: #fbf3dc; }
 .dot-forest { background: #2f5b4f; }
 .dot-midnight { background: #141923; }
+.dot-camellia { background: #b4283c; }
+.dot-glacier { background: #1f5488; }
+.dot-latte { background: #c9a98b; }
+.dot-wine { background: #3b1420; }
 
 .fields {
   gap: 14px;
