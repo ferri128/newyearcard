@@ -327,8 +327,14 @@ body[data-mode="view"] .panel {
 
 .card-scene {
   width: min(100%, 440px);
-  perspective: 1200px;
+  perspective: 880px;
   container-type: inline-size;
+  transition: transform 0.55s var(--ease-editorial);
+}
+
+/* Tactile lift during flip */
+.card-scene.is-lifting {
+  transform: translateY(-16px) scale(1.035);
 }
 
 /* Hide design-specific decorative slots by default (activated in designs.css) */
@@ -357,25 +363,13 @@ body[data-mode="view"] .panel {
   transition: transform var(--flip-ms) var(--flip-ease);
 }
 
+/* Builder shows message side by default; clicking a design flips to front cover smoothly */
 body[data-mode="builder"] .flip-card {
-  transform: none;
+  transform: rotateY(180deg);
 }
 
-body[data-mode="builder"] .card-face--front {
-  display: none;
-}
-
-/* Clicking a design button in builder mode shows front cover while keeping editor open */
-body[data-mode="builder"][data-preview-front="true"] .card-face--front {
-  display: flex;
-}
-
-body[data-mode="builder"][data-preview-front="true"] .card-face--back {
-  display: none;
-}
-
-body[data-mode="builder"] .card-face--back {
-  transform: none;
+body[data-mode="builder"][data-preview-front="true"] .flip-card {
+  transform: rotateY(0deg);
 }
 
 body[data-mode="view"] .flip-card.is-flipped {
@@ -424,11 +418,11 @@ body[data-mode="view"] .flip-card.is-flipped {
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.32s ease;
+  transition: opacity 0.28s ease;
   background: radial-gradient(
     circle at var(--mx, 50%) var(--my, 50%),
-    rgba(214, 178, 111, 0.2) 0%,
-    rgba(214, 178, 111, 0.06) 32%,
+    rgba(214, 178, 111, 0.36) 0%,
+    rgba(214, 178, 111, 0.14) 30%,
     transparent 58%
   );
   mix-blend-mode: multiply;
@@ -437,9 +431,9 @@ body[data-mode="view"] .flip-card.is-flipped {
 .flip-card.theme-midnight .cover-glare {
   background: radial-gradient(
     circle at var(--mx, 50%) var(--my, 50%),
-    rgba(244, 201, 93, 0.24) 0%,
-    rgba(255, 255, 255, 0.1) 28%,
-    transparent 56%
+    rgba(244, 201, 93, 0.34) 0%,
+    rgba(255, 255, 255, 0.16) 28%,
+    transparent 58%
   );
   mix-blend-mode: screen;
 }
@@ -1000,10 +994,6 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
 }
 
 @media (max-width: 600px) {
-  #btnPrint {
-    display: none;
-  }
-
   .topbar-actions {
     gap: 8px;
   }
@@ -1019,82 +1009,5 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
     min-height: 40px;
     padding: 8px 14px;
     font-size: 12.5px;
-  }
-}
-
-/* ==========================================================================
-   Print / PDF (Always prints back message face as clean A5)
-   ========================================================================== */
-@page {
-  size: A5 portrait;
-  margin: 0;
-}
-
-@media print {
-  .topbar,
-  .panel,
-  .canvas-actions,
-  .status-box,
-  .confetti-canvas,
-  .card-face--front,
-  .toast {
-    display: none !important;
-  }
-
-  html,
-  body {
-    width: 148mm;
-    height: 210mm;
-    background: #fff !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  .layout {
-    display: block;
-    min-height: 0;
-  }
-
-  .canvas {
-    padding: 0;
-    display: block;
-  }
-
-  .card-scene {
-    width: 148mm;
-    perspective: none;
-  }
-
-  .flip-card {
-    transform: none !important;
-    min-height: 0;
-    display: block;
-  }
-
-  .card-face--back {
-    transform: none !important;
-    width: 148mm;
-    height: 210mm;
-    min-height: 0;
-    border: none;
-    border-radius: 0;
-    box-shadow: none !important;
-    padding: 16mm 14mm;
-    gap: 10mm;
-  }
-
-  .card-title {
-    font-size: 20pt;
-  }
-
-  .card-message {
-    font-size: 11pt;
-    line-height: 1.75;
-  }
-
-  .card-face--back .reveal-item {
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
   }
 }

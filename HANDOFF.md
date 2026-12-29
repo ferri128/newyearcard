@@ -19,7 +19,9 @@
 | **8종 신규 카드 디자인 스타일 (`designs.css`) + Edge 375px/PDF 검증** | **Claude Sonnet 5.6** *(미커밋)* | `designs.css` |
 | **9종 디자인 선택 UI·인라인 SVG·실시간 앞면 비교 UX 통합** | **Gemini Helium (Medium)** | `index.html`, `styles.css`, `app.js`, `HANDOFF.md` (`27f7676` 푸시 완료) |
 | **9종 디자인별 맞춤 모션 의견 수집 (3사 비교)** | **Claude Opus 5.6 · Codex GPT-6.3-Astra · Gemini Helium (Medium)** | 변경 없음 (리뷰 보고) |
-| **9종 디자인별 맞춤 모션 구현** (`--flip-ms`, 시그니처 1동작, 파티클 분기, 틸트/글레어/블러 절제) | **Gemini Helium (Medium)** *(미커밋)* | `styles.css`, `designs.css`, `app.js`, `HANDOFF.md` |
+| **9종 디자인별 맞춤 모션 구현** (`--flip-ms`, 시그니처 1동작, 파티클 분기, 틸트/글레어/블러 절제) | **Gemini Helium (Medium)** | `styles.css`, `designs.css`, `app.js`, `HANDOFF.md` (`e3a0521` 푸시 완료) |
+| **모션 체감 부족 원인 진단 & 개선안 도출 (3사 비교)** | **Claude Opus 5.6 · Codex GPT-6.3-Astra · Gemini Helium (Medium)** | 변경 없음 (리뷰 보고) |
+| **모션 V2 체감 강화 + PDF/인쇄 제거** (`builder` 3D 플립, 들림/원근 880px, 복귀 타이밍 수정, 시그니처 2.5~4배, 눈/파티클 강화) | **Gemini Helium (Medium)** *(미커밋)* | `index.html`, `styles.css`, `designs.css`, `app.js`, `HANDOFF.md` |
 
 ## 9종 디자인 × 4컬러 (총 36조합)
 - 디자인: `editorial`(기본), `headline`(20/27 색지), `sentence`(고운바탕 한 문장), `winter`(창가의 밤·눈), `sheep`(구름 양·니트 띠), `poster`(스위스 포스터), `sunrise`(바우하우스 첫 해), `ticket`(2027 보딩패스), `stamp`(항공엽서·우표·소인)

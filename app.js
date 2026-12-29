@@ -70,10 +70,10 @@
   };
   const TILT_DESIGNS = new Set(["editorial", "winter", "sheep", "stamp"]);
   const PARTICLE_PRESETS = {
-    headline: { count: 16, mode: "confetti" },
-    winter: { count: 18, mode: "snow" },
-    sheep: { count: 8, mode: "dots" },
-    sunrise: { count: 10, mode: "warm" },
+    headline: { count: 36, mode: "confetti" },
+    winter: { count: 40, mode: "snow" },
+    sheep: { count: 18, mode: "dots" },
+    sunrise: { count: 24, mode: "warm" },
   };
   const THEME_CONFETTI = {
     white: ["#c0512f", "#d6a756", "#1c1a17", "#6f8e82"],
@@ -106,7 +106,8 @@
   let toastTimer = null;
   let confettiTimer = null;
   let confettiRaf = null;
-  let hasFiredConfetti = false;
+  let motionTimer = null;
+  let liftTimer = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -310,43 +311,27 @@
 
     const palette =
       preset.mode === "snow"
-        ? ["#ffffff", "#e5edf4", "#cfdbe6"]
+        ? state.theme === "midnight"
+          ? ["#ffffff", "#dce8f2", "#bcd0e2"]
+          : ["#8fa8bf", "#6f8da9", "#a9bdd0"]
         : preset.mode === "warm"
-        ? ["#f4c95d", "#e8a84b", "#f8e2a6", "#d97a4a"]
+        ? ["#f4c95d", "#e89f3f", "#fbe4a8", "#d97343"]
         : THEME_CONFETTI[state.theme] || THEME_CONFETTI.white;
-    const originX = w / 2;
-    const originY = Math.max(h * 0.42, 200);
+    const cardRect = elCardScene.getBoundingClientRect();
+    const originX = cardRect.left + cardRect.width / 2;
+    const originY = cardRect.top + cardRect.height * 0.42;
 
     const pieces = Array.from({ length: preset.count }, (_, i) => {
+      const layer = i % 10 === 0 ? 1.5 : i % 3 === 0 ? 1.15 : 0.78;
       if (preset.mode === "snow") {
         return {
-          x: w * 0.15 + Math.random() * (w * 0.7),
-          y: Math.max(h * 0.15, 60) + Math.random() * (h * 0.25),
-          vx: (Math.random() - 0.5) * 1.4,
-          vy: 1.0 + Math.random() * 1.5,
-          gravity: 0.015,
+          x: Math.max(0, cardRect.left - 30) + Math.random() * (cardRect.width + 60),
+          y: Math.max(20, cardRect.top - 20) + Math.random() * (cardRect.height * 0.3),
+          vx: (Math.random() - 0.5) * 1.8 * layer,
+          vy: (1.2 + Math.random() * 1.8) * layer,
+          gravity: 0.018 * layer,
           drag: 0.996,
-          size: 3 + Math.random() * 4,
-          rot: 0,
-          vrot: 0,
-          flip: 0,
-          vflip: 0,
-          color: palette[i % palette.length],
-          alpha: 0.85,
-          circle: true,
-        };
-      }
-      if (preset.mode === "warm" || preset.mode === "dots") {
-        const spread = -Math.PI * (0.2 + Math.random() * 0.6);
-        const speed = 2.6 + Math.random() * 3.4;
-        return {
-          x: originX + (Math.random() - 0.5) * 60,
-          y: originY,
-          vx: Math.cos(spread) * speed,
-          vy: Math.sin(spread) * speed - 0.8,
-          gravity: 0.08,
-          drag: 0.985,
-          size: 5 + Math.random() * 4,
+          size: (4.5 + Math.random() * 5.5) * layer,
           rot: 0,
           vrot: 0,
           flip: 0,
@@ -356,22 +341,42 @@
           circle: true,
         };
       }
-      const spread = -Math.PI * (0.17 + Math.random() * 0.66);
-      const speed = 5.0 + Math.random() * 5.2;
+      if (preset.mode === "warm" || preset.mode === "dots") {
+        const spread = -Math.PI * (0.14 + Math.random() * 0.72);
+        const speed = (3.4 + Math.random() * 4.6) * layer;
+        return {
+          x: originX + (Math.random() - 0.5) * cardRect.width * 0.45,
+          y: originY,
+          vx: Math.cos(spread) * speed,
+          vy: Math.sin(spread) * speed - 1.0,
+          gravity: preset.mode === "warm" ? 0.065 : 0.11,
+          drag: 0.986,
+          size: (6 + Math.random() * 5) * layer,
+          rot: 0,
+          vrot: 0,
+          flip: 0,
+          vflip: 0,
+          color: palette[i % palette.length],
+          alpha: 0.95,
+          circle: true,
+        };
+      }
+      const spread = -Math.PI * (0.14 + Math.random() * 0.72);
+      const speed = (5.4 + Math.random() * 6.0) * layer;
       return {
-        x: originX + (Math.random() - 0.5) * 40,
+        x: originX + (Math.random() - 0.5) * cardRect.width * 0.4,
         y: originY,
         vx: Math.cos(spread) * speed,
-        vy: Math.sin(spread) * speed - 1.5,
-        gravity: 0.16,
-        drag: 0.986,
-        size: 6 + Math.random() * 5,
+        vy: Math.sin(spread) * speed - 1.6,
+        gravity: 0.17,
+        drag: 0.987,
+        size: (7 + Math.random() * 6) * layer,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.16,
+        vrot: (Math.random() - 0.5) * 0.18,
         flip: Math.random() * Math.PI * 2,
-        vflip: 0.08 + Math.random() * 0.12,
+        vflip: 0.09 + Math.random() * 0.12,
         color: palette[i % palette.length],
-        alpha: 0.94,
+        alpha: 0.96,
         circle: false,
       };
     });
@@ -434,27 +439,51 @@
     confettiRaf = requestAnimationFrame(tick);
   }
 
-  function replaySignatureMotion() {
+  function triggerFlipLift() {
     if (REDUCED_MOTION) return;
+    if (liftTimer) clearTimeout(liftTimer);
+    elCardScene.classList.add("is-lifting");
+    const flipMs = DESIGN_FLIP_MS[state.design] || 900;
+    liftTimer = setTimeout(() => {
+      elCardScene.classList.remove("is-lifting");
+      liftTimer = null;
+    }, Math.round(flipMs * 0.62));
+  }
+
+  function replaySignatureMotion(delayMs = 0) {
+    if (REDUCED_MOTION) return;
+    if (motionTimer) clearTimeout(motionTimer);
     delete elFlipCard.dataset.motion;
-    void elFlipCard.offsetWidth;
-    elFlipCard.dataset.motion = "play";
+    const run = () => {
+      motionTimer = null;
+      void elFlipCard.offsetWidth;
+      elFlipCard.dataset.motion = "play";
+    };
+    if (delayMs > 0) {
+      motionTimer = setTimeout(run, delayMs);
+    } else {
+      run();
+    }
   }
 
   /* ---------- Mode & 3D Flip Controls ---------- */
-  function showFrontCover() {
+  function showFrontCover(fromFlipBack = false) {
     cancelConfetti();
     elCoverFace.style.transform = "";
+    if (fromFlipBack) triggerFlipLift();
     elFlipCard.classList.remove("is-flipped");
     elBtnReplayCover.classList.add("is-hidden");
     elBtnMakeOwn.classList.add("is-hidden");
     syncFaceAccessibility(false, "view");
-    replaySignatureMotion();
+    // Wait until cover rotates back into view before firing signature motion
+    const waitMs = fromFlipBack ? Math.round((DESIGN_FLIP_MS[state.design] || 900) * 0.62) : 120;
+    replaySignatureMotion(waitMs);
   }
 
   function flipToMessage() {
     if (elFlipCard.classList.contains("is-flipped")) return;
     elCoverFace.style.transform = "";
+    triggerFlipLift();
     elFlipCard.classList.add("is-flipped");
     elBtnReplayCover.classList.remove("is-hidden");
     if (isSharedRecipient) {
@@ -462,9 +491,8 @@
     }
     syncFaceAccessibility(true, "view");
 
-    if (!hasFiredConfetti && PARTICLE_PRESETS[state.design]) {
-      hasFiredConfetti = true;
-      const delay = Math.round((DESIGN_FLIP_MS[state.design] || 900) * 0.55);
+    if (PARTICLE_PRESETS[state.design]) {
+      const delay = Math.round((DESIGN_FLIP_MS[state.design] || 900) * 0.5);
       confettiTimer = setTimeout(() => {
         confettiTimer = null;
         if (document.body.dataset.mode === "view" && elFlipCard.classList.contains("is-flipped")) {
@@ -481,11 +509,15 @@
     document.body.dataset.recipient = isSharedRecipient ? "true" : "false";
 
     if (mode === "view") {
-      hasFiredConfetti = false;
       elBtnToggleMode.textContent = "편집하기";
       elBtnMakeOwn.classList.add("is-hidden");
-      showFrontCover();
+      showFrontCover(false);
+      if (!REDUCED_MOTION) {
+        elFlipCard.dataset.hello = "true";
+        setTimeout(() => delete elFlipCard.dataset.hello, 1200);
+      }
     } else {
+      if (motionTimer) clearTimeout(motionTimer);
       elBtnToggleMode.textContent = "미리보기";
       elBtnReplayCover.classList.add("is-hidden");
       elBtnMakeOwn.classList.add("is-hidden");
@@ -527,8 +559,8 @@
     elCoverFace.style.setProperty("--mx", `${x * 100}%`);
     elCoverFace.style.setProperty("--my", `${y * 100}%`);
 
-    const rx = -(y - 0.5) * 6; // ±3deg subtle tilt only on tactile designs
-    const ry = (x - 0.5) * 6;
+    const rx = -(y - 0.5) * 14; // ±7deg tactile tilt on tactile designs
+    const ry = (x - 0.5) * 14;
     if (!TILT_DESIGNS.has(state.design)) {
       elCoverFace.style.transform = "";
       return;
@@ -542,6 +574,7 @@
 
   elCoverFace.addEventListener("click", () => {
     if (document.body.dataset.previewFront === "true") {
+      triggerFlipLift();
       delete document.body.dataset.previewFront;
       syncFaceAccessibility(false, "builder");
       return;
@@ -551,7 +584,7 @@
   });
 
   elBtnReplayCover.addEventListener("click", () => {
-    showFrontCover();
+    showFrontCover(true);
     elCoverFace.focus({ preventScroll: true });
   });
 
@@ -662,7 +695,6 @@
     setMode(document.body.dataset.mode === "view" ? "builder" : "view");
   });
 
-  $("btnPrint").addEventListener("click", () => window.print());
   elBtnCreateLink.addEventListener("click", createShortLink);
 
   $("btnCopyShareUrl").addEventListener("click", async () => {
@@ -721,7 +753,8 @@
       elCoverFace.removeAttribute("aria-hidden");
       elCardFaceBack.inert = true;
       elCardFaceBack.setAttribute("aria-hidden", "true");
-      replaySignatureMotion();
+      triggerFlipLift();
+      replaySignatureMotion(Math.round((DESIGN_FLIP_MS[state.design] || 900) * 0.45));
     });
   });
 
