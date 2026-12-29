@@ -1,7 +1,7 @@
 # HANDOFF.md — newyearcard (2027 신년 인사 카드)
 
 ## 현재 상태
-- **배포 URL**: `https://newyearcard-2027.pages.dev` (`316a7cc` 배포 완료, Astra Top 8 수정분 커밋·푸시 및 재비판 예정)
+- **배포 URL**: `https://newyearcard-2027.pages.dev` (`c98b0fe` 배포 완료, Astra 재비판 P1/P2/P3 마무리 수정 커밋·푸시 예정)
 - **저장소**: `https://github.com/ferri128/newyearcard` (`main` 푸시 시 Cloudflare Pages 자동 배포)
 - **로컬 경로**: `C:\Users\wh070\Desktop\paseo\newyearcard`
 - **KV 저장소**: `newyearcard-kv` (`CARDS_KV` 바인딩 — Production / Preview 모두 연결)
@@ -34,7 +34,9 @@
 | **앞→뒤 시그니처 퇴장 모션 7종 설계·구현·헤드리스 검증** (`headline`, `winter`, `sheep`, `sunrise`, `ticket`, `sentence`, `stamp` + Astra 가드레일 3건 반영) | **Claude Opus 5.6 (High)** | `designs.css`, `app.js` |
 | **퇴장 모션 병렬 기술 가드레일 검토** (`sunrise` Safari `pseudoElement`, 입장·퇴장 충돌, 예외 격리, 체크리스트) | **Codex GPT-6.3-Astra** | 변경 없음 (리뷰 보고) |
 | **`316a7cc` 심층 비판** (140건 모의 실행, 베지어 역산, 8테마 대비, Top 8 지적) | **Codex GPT-6.3-Astra (High)** | 변경 없음 (리뷰 보고) |
-| **Astra Top 8 수정·헤드리스 검증** (통합 취소, 90° 전 즉시 되감기, 복귀 깜빡임 제거, `sentence` 복제 레이어, 720~960ms 단축·90° 자동 산출·그림자 연동, `winter` 2겹 눈·`.face-shade`, `sunrise` 독립 해·`ticket` 진행형 절취선, 접근성/저장 면 분리, 동적 `prefers-reduced-motion`) | **Claude Opus 5.6 (High)** | `app.js`, `designs.css`, `index.html`, `styles.css` |
+| **Astra Top 8 수정·헤드리스 검증** (통합 취소, 90° 전 즉시 되감기, 복귀 깜빡임 제거, `sentence` 복제 레이어, 720~960ms 단축·90° 자동 산출·그림자 연동, `winter` 2겹 눈·`.face-shade`, `sunrise` 독립 해·`ticket` 진행형 절취선, 접근성/저장 면 분리, 동적 `prefers-reduced-motion`) | **Claude Opus 5.6 (High)** | `app.js`, `designs.css`, `index.html`, `styles.css` (`c98b0fe` 푸시 완료) |
+| **`c98b0fe` 재비판 및 252건 상태 전환 모의 실행** (조건부 배포 판정, P1/P2/P3 잔여 이슈 도출) | **Codex GPT-6.3-Astra (High)** | 변경 없음 (리뷰 보고) |
+| **재비판 P1/P2/P3 마무리 수정** (되감기 단일 시간축 `plan.ms` 동기화, 키보드 포커스 복구, 이미지 저장 전체 스냅샷, `winter` 대비·뒷면 눈 완화, `sunrise` 상단 문구 페이드, `ticket` 실패 롤백·`hold` 재설정) | **Gemini Neon (High)** | `app.js`, `designs.css` |
 
 ## 9종 디자인 × 8컬러 (총 72조합)
 - 디자인: `editorial`(기본), `headline`(20/27 색지), `sentence`(고운바탕 한 문장), `winter`(창가의 밤·눈), `sheep`(구름 양·니트 띠), `poster`(스위스 포스터), `sunrise`(바우하우스 첫 해), `ticket`(2027 보딩패스), `stamp`(항공엽서·우표·소인)

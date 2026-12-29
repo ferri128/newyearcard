@@ -704,7 +704,7 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(#0f1828, #22314a);
+  background: linear-gradient(#0f1828, #19263c);
 }
 #flipCard.theme-wine .exit-night { background: linear-gradient(#220911, #45192a); }
 #flipCard .exit-glow {

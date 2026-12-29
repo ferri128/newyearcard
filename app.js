@@ -247,19 +247,43 @@
       lead: 260,
       play: ({ add, one, all, spawn, crossMs }) => {
         const nightMs = 180;
+        const isDark = DARK_THEMES.has(state.theme);
+        const inkColor = getComputedStyle(one(".cover-year")).color;
         const inks = all(".cover-top, .cover-year, .cover-sub, .cover-meta, .cover-meta strong, .cover-cta")
-          .map((el) => [el, "#fffaf0"])
-          .concat([[one(".art-winter"), "#f4c95d"]])
-          .map(([el, to]) => [el, getComputedStyle(el).color, to]);
-        add(spawn("exit-night"), [{ opacity: 0 }, { opacity: 1 }], { duration: nightMs });
-        /* Text flips to cream in one step where paper and night meet, so the two never fade through each other */
-        inks.forEach(([el, from, to]) => {
-          add(el, [
-            { color: from, offset: 0 },
-            { color: from, offset: 0.47 },
-            { color: to, offset: 0.47 },
-            { color: to, offset: 1 },
-          ], { duration: nightMs });
+          .map((el) => [el, "#fffaf0", false])
+          .concat([[one(".art-winter"), "#f4c95d", true]])
+          .map(([el, to, isArt]) => [el, getComputedStyle(el).color, to, isArt]);
+        /* Brisk twilight curve passes rapidly through mid-grey so text never lingers at low contrast */
+        add(spawn("exit-night"), [
+          { opacity: 0, offset: 0 },
+          { opacity: 0.18, offset: 0.36 },
+          { opacity: 0.86, offset: 0.48 },
+          { opacity: 1, offset: 1 },
+        ], { duration: nightMs });
+        /* On light themes, muted/accent inks deepen to primary ink before stepping to cream at twilight crossover */
+        inks.forEach(([el, from, to, isArt]) => {
+          if (isArt) {
+            add(el, [
+              { color: from, offset: 0 },
+              { color: from, offset: 0.43 },
+              { color: to, offset: 0.43 },
+              { color: to, offset: 1 },
+            ], { duration: nightMs });
+          } else if (isDark) {
+            add(el, [
+              { color: from, offset: 0 },
+              { color: to, offset: 0.43 },
+              { color: to, offset: 1 },
+            ], { duration: nightMs });
+          } else {
+            add(el, [
+              { color: from, offset: 0 },
+              { color: inkColor, offset: 0.25 },
+              { color: inkColor, offset: 0.43 },
+              { color: to, offset: 0.43 },
+              { color: to, offset: 1 },
+            ], { duration: nightMs });
+          }
         });
 
         [["far", 150, -10], ["near", 270, 18]].forEach(([depth, fall, drift]) => {
@@ -325,6 +349,13 @@
       ms: 840,
       lead: 200,
       play: ({ add, one, crossMs }) => {
+        /* Fade out top label before the rising sun reaches it to avoid low-contrast overlap */
+        add(one(".cover-top"), [
+          { opacity: 1, transform: "translateY(0px)", offset: 0 },
+          { opacity: 1, transform: "translateY(0px)", easing: "ease-out", offset: 0.06 },
+          { opacity: 0, transform: "translateY(-6px)", offset: 0.24 },
+          { opacity: 0, transform: "translateY(-6px)", offset: 1 },
+        ], { duration: crossMs });
         add(one(".sun-disc"), [
           { transform: "translateY(0%)", easing: "ease-out", offset: 0 },
           { transform: "translateY(3%)", easing: "cubic-bezier(0.45, 0, 0.75, 0.7)", offset: 0.13 },
@@ -353,11 +384,11 @@
         const cut = spawn("exit-cut", torn);
         copyOf(sheet, cut);
 
-        add(sheet, tear.map(([t, p]) => ({
+        const sheetAnim = add(sheet, tear.map(([t, p]) => ({
           clipPath: `inset(-20px ${100 - p}% -4px -20px)`,
           offset: t / TEAR,
         })), { duration: TEAR });
-        add(cut, tear.map(([t, p]) => ({
+        const cutAnim = add(cut, tear.map(([t, p]) => ({
           clipPath: `inset(-20px -40px -60px ${p}%)`,
           offset: t / TEAR,
         })), { duration: TEAR });
@@ -368,11 +399,16 @@
           easing,
           offset: t / TOTAL,
         });
-        add(torn, [
+        const tornAnim = add(torn, [
           ...tear.slice(0, -1).map(([t, p, r]) => pose(t, p, 0, 0, r)),
           pose(TEAR, 0, 0, 0, 5.5, "cubic-bezier(0.45, 0.1, 0.85, 0.7)"),
           pose(TOTAL, 0, 5, 170, 15),
         ], { duration: TOTAL });
+
+        /* If any core tear animation fails, immediately discard overlays and fall back to a clean flip */
+        if (!sheetAnim || !cutAnim || !tornAnim) {
+          clearSignatureExit();
+        }
       },
     },
 
@@ -390,6 +426,7 @@
       ],
       play: ({ add, one, spawn }) => {
         const HIT = 205;
+        const RING_END = HIT + 240;
         add(one(".postmark-svg"), [
           { opacity: 1, transform: "translateY(0px) rotate(-9deg) scale(1)", easing: "cubic-bezier(0.2, 0.7, 0.4, 1)", offset: 0 },
           { opacity: 0.85, transform: "translateY(-26px) rotate(-24deg) scale(1.5)", easing: "cubic-bezier(0.7, 0, 0.9, 0.4)", offset: 0.46 },
@@ -402,9 +439,11 @@
           { transform: "scale(1) rotate(0deg)", offset: 1 },
         ], { duration: 160, delay: HIT });
         add(spawn("exit-ring"), [
-          { opacity: 0.7, transform: "scale(0.85)" },
-          { opacity: 0, transform: "scale(1.5)" },
-        ], { duration: 240, delay: HIT, easing: "ease-out", fill: "forwards" });
+          { opacity: 0, transform: "scale(0.85)", offset: 0 },
+          { opacity: 0, transform: "scale(0.85)", offset: HIT / RING_END },
+          { opacity: 0.7, transform: "scale(0.85)", easing: "ease-out", offset: HIT / RING_END },
+          { opacity: 0, transform: "scale(1.5)", offset: 1 },
+        ], { duration: RING_END });
       },
     },
   };
@@ -503,7 +542,7 @@
   const TILT_DESIGNS = new Set(["editorial", "winter", "sheep", "stamp"]);
   const PARTICLE_PRESETS = {
     headline: { count: 36, mode: "confetti" },
-    winter: { count: 64, mode: "snow" },
+    winter: { count: 48, mode: "snow" },
     sheep: { count: 18, mode: "dots" },
     sunrise: { count: 24, mode: "warm" },
   };
@@ -913,6 +952,7 @@
   }
 
   async function exportCardImage(format = "postcard") {
+    const snapshot = { ...state };
     const showBack = isShowingBack(); // the face visible at the tap, before any await
     const isStory = format === "story";
     const W = 1080;
@@ -934,8 +974,8 @@
       if (document.fonts && document.fonts.load) {
         await Promise.allSettled([
           document.fonts.load(`600 40px ${displayFont}`, "2027"),
-          document.fonts.load(`400 40px ${serifFont}`, state.subline || "올해도"),
-          document.fonts.load(`500 32px ${sansFont}`, `${state.to}${state.title}${state.from}`),
+          document.fonts.load(`400 40px ${serifFont}`, snapshot.subline || "올해도"),
+          document.fonts.load(`500 32px ${sansFont}`, `${snapshot.to}${snapshot.title}${snapshot.from}`),
         ]);
       }
       if (document.fonts && document.fonts.ready) {
@@ -945,9 +985,9 @@
       // proceed with fallback fonts
     }
 
-    const p = THEME_PALETTE[state.theme] || THEME_PALETTE.white;
-    const isHeadline = !showBack && state.design === "headline";
-    const isWinter = !showBack && state.design === "winter";
+    const p = THEME_PALETTE[snapshot.theme] || THEME_PALETTE.white;
+    const isHeadline = !showBack && snapshot.design === "headline";
+    const isWinter = !showBack && snapshot.design === "winter";
     const cardBg = isHeadline ? p.accentText : isWinter ? "#182130" : p.bg;
     const cardInk = isHeadline || isWinter ? "#faf7f2" : p.ink;
     const cardMuted = isHeadline
@@ -992,10 +1032,10 @@
 
     if (!showBack) {
       // Design-specific outer ornament
-      if (state.design === "poster") {
+      if (snapshot.design === "poster") {
         ctx.fillStyle = p.ink;
         ctx.fillRect(cardX, cardY, cardW, 28);
-      } else if (state.design === "ticket") {
+      } else if (snapshot.design === "ticket") {
         ctx.save();
         roundRectPath(ctx, cardX + 20, cardY + 20, cardW - 40, cardH - 40, 18);
         ctx.strokeStyle = cardLine;
@@ -1003,7 +1043,7 @@
         ctx.setLineDash([18, 12]);
         ctx.stroke();
         ctx.restore();
-      } else if (state.design === "stamp") {
+      } else if (snapshot.design === "stamp") {
         ctx.save();
         roundRectPath(ctx, cardX + 20, cardY + 20, cardW - 40, cardH - 40, 16);
         ctx.strokeStyle = p.accent;
@@ -1029,12 +1069,12 @@
       ctx.font = `600 24px ${sansFont}`;
       ctx.textAlign = "left";
       ctx.fillText(
-        state.design === "ticket" ? "BOARDING PASS · 2026 → 2027" : "HAPPY NEW YEAR",
+        snapshot.design === "ticket" ? "BOARDING PASS · 2026 → 2027" : "HAPPY NEW YEAR",
         innerX,
         cardY + 108
       );
 
-      if (state.design === "winter") {
+      if (snapshot.design === "winter") {
         // Warm lit 4-pane winter window + gentle snow dots
         const wx = cardX + cardW / 2 - 140;
         const wy = cardY + 178;
@@ -1062,7 +1102,7 @@
           ctx.arc(sx, sy, sr, 0, Math.PI * 2);
           ctx.fill();
         });
-      } else if (state.design === "sheep") {
+      } else if (snapshot.design === "sheep") {
         // Minimal cloud sheep with scarf
         const cx = cardX + cardW / 2;
         const cy = cardY + 310;
@@ -1081,7 +1121,7 @@
           ctx.stroke();
         });
         ctx.fillStyle = "#fffdf8";
-        ctx.strokeStyle = DARK_THEMES.has(state.theme) ? "transparent" : p.ink;
+        ctx.strokeStyle = DARK_THEMES.has(snapshot.theme) ? "transparent" : p.ink;
         ctx.lineWidth = 4;
         [
           [cx - 64, cy - 8, 48],
@@ -1094,7 +1134,7 @@
           ctx.beginPath();
           ctx.arc(ox, oy, r, 0, Math.PI * 2);
           ctx.fill();
-          if (!DARK_THEMES.has(state.theme)) ctx.stroke();
+          if (!DARK_THEMES.has(snapshot.theme)) ctx.stroke();
         });
         ctx.beginPath();
         ctx.arc(cx + 8, cy + 2, 58, 0, Math.PI * 2);
@@ -1113,7 +1153,7 @@
         ctx.arc(cx - 112, cy - 12, 5, 0, Math.PI * 2);
         ctx.arc(cx - 86, cy - 12, 5, 0, Math.PI * 2);
         ctx.fill();
-      } else if (state.design === "sunrise") {
+      } else if (snapshot.design === "sunrise") {
         // Bauhaus half-sun over horizon
         const cx = cardX + cardW / 2;
         const hy = cardY + 420;
@@ -1130,17 +1170,17 @@
         ctx.stroke();
       }
 
-      if (state.design === "sentence") {
+      if (snapshot.design === "sentence") {
         ctx.fillStyle = cardInk;
         ctx.font = `400 64px ${serifFont}`;
-        const lines = wrapCanvasText(ctx, state.subline || "", innerW);
+        const lines = wrapCanvasText(ctx, snapshot.subline || "", innerW);
         let y = cardY + cardH * 0.44 - ((Math.max(1, lines.length) - 1) * 90) / 2;
         lines.slice(0, 4).forEach((ln) => {
           ctx.fillText(ln, innerX, y);
           y += 90;
         });
       } else {
-        const hasArt = state.design === "winter" || state.design === "sheep" || state.design === "sunrise";
+        const hasArt = snapshot.design === "winter" || snapshot.design === "sheep" || snapshot.design === "sunrise";
         ctx.fillStyle = cardAccent;
         ctx.font = `600 ${isHeadline ? 276 : hasArt ? 168 : 236}px ${displayFont}`;
         let subY;
@@ -1157,7 +1197,7 @@
         }
         ctx.fillStyle = cardMuted;
         ctx.font = `500 36px ${sansFont}`;
-        const subLines = wrapCanvasText(ctx, state.subline || "", innerW);
+        const subLines = wrapCanvasText(ctx, snapshot.subline || "", innerW);
         subLines.slice(0, 2).forEach((ln, idx) => {
           if (hasArt) {
             ctx.textAlign = "center";
@@ -1169,7 +1209,7 @@
         });
       }
 
-      if (state.design === "ticket") {
+      if (snapshot.design === "ticket") {
         // Minimal barcode strip above footer line
         const bx = innerX;
         const by = cardY + cardH - 252;
@@ -1194,18 +1234,18 @@
       ctx.stroke();
 
       ctx.font = `600 26px ${sansFont}`;
-      const dateStr = state.date || "";
+      const dateStr = snapshot.date || "";
       const dateW = dateStr ? ctx.measureText(dateStr).width : 0;
       const nameMaxW = Math.max(200, innerW - dateW - 32);
 
       ctx.fillStyle = cardInk;
       ctx.font = `600 32px ${sansFont}`;
-      ctx.fillText(fitCanvasSingleLine(ctx, state.to || "", nameMaxW), innerX, footY + 4);
+      ctx.fillText(fitCanvasSingleLine(ctx, snapshot.to || "", nameMaxW), innerX, footY + 4);
 
-      if (state.from) {
+      if (snapshot.from) {
         ctx.fillStyle = cardMuted;
         ctx.font = `500 26px ${sansFont}`;
-        ctx.fillText(fitCanvasSingleLine(ctx, state.from, nameMaxW), innerX, footY + 46);
+        ctx.fillText(fitCanvasSingleLine(ctx, snapshot.from, nameMaxW), innerX, footY + 46);
       }
 
       if (dateStr) {
@@ -1218,14 +1258,14 @@
       // Back letter face export — dynamically fit fonts so title/message/wish NEVER overlap or clip
       const topY = cardY + 112;
       const footY = cardY + cardH - 102;
-      const hasWish = Boolean(state.showWish && state.wish);
+      const hasWish = Boolean(snapshot.showWish && snapshot.wish);
 
       // Measure wish height (up to 2 wrapped lines)
       let wishBlockH = 0;
       let wishLines = [];
       if (hasWish) {
         ctx.font = `500 28px ${sansFont}`;
-        wishLines = wrapCanvasText(ctx, state.wish, innerW).slice(0, 2);
+        wishLines = wrapCanvasText(ctx, snapshot.wish, innerW).slice(0, 2);
         wishBlockH = 74 + wishLines.length * 40;
       }
       const wishTop = footY - 48 - wishBlockH;
@@ -1234,7 +1274,7 @@
       ctx.fillStyle = cardAccentText;
       ctx.font = `600 29px ${sansFont}`;
       ctx.textAlign = "left";
-      ctx.fillText(fitCanvasSingleLine(ctx, state.to || "", innerW), innerX, topY);
+      ctx.fillText(fitCanvasSingleLine(ctx, snapshot.to || "", innerW), innerX, topY);
 
       const contentStartY = topY + 66;
       const availH = Math.max(240, bodyLimitY - contentStartY);
@@ -1250,9 +1290,9 @@
       let msgLines = [];
       for (const s of scales) {
         ctx.font = `700 ${s.ts}px ${sansFont}`;
-        const tl = wrapCanvasText(ctx, state.title, innerW);
+        const tl = wrapCanvasText(ctx, snapshot.title, innerW);
         ctx.font = `400 ${s.ms}px ${sansFont}`;
-        const ml = wrapCanvasText(ctx, state.message, innerW);
+        const ml = wrapCanvasText(ctx, snapshot.message, innerW);
         const totalH = tl.length * s.tl + s.gap + ml.length * s.ml;
         titleLines = tl;
         msgLines = ml;
@@ -1307,13 +1347,13 @@
       ctx.stroke();
 
       ctx.font = `500 26px ${sansFont}`;
-      const dateStr = state.date || "";
+      const dateStr = snapshot.date || "";
       const dateW = dateStr ? ctx.measureText(dateStr).width : 0;
       const fromMaxW = Math.max(200, innerW - dateW - 32);
 
       ctx.fillStyle = cardInk;
       ctx.font = `600 30px ${sansFont}`;
-      ctx.fillText(fitCanvasSingleLine(ctx, state.from || "", fromMaxW), innerX, footY + 12);
+      ctx.fillText(fitCanvasSingleLine(ctx, snapshot.from || "", fromMaxW), innerX, footY + 12);
 
       if (dateStr) {
         ctx.fillStyle = cardMuted;
@@ -1331,7 +1371,7 @@
     }
 
     const faceLabel = showBack ? "편지 면" : "앞면";
-    const fileName = `newyear-2027-${state.design}-${showBack ? "letter" : "cover"}-${isStory ? "story" : "card"}.png`;
+    const fileName = `newyear-2027-${snapshot.design}-${showBack ? "letter" : "cover"}-${isStory ? "story" : "card"}.png`;
     canvas.toBlob(async (blob) => {
       if (!blob) {
         showToast("이미지를 만들지 못했습니다.");
@@ -1454,6 +1494,15 @@
 
   /* ---------- Accessibility sync for 3D flip faces ---------- */
   function syncFaceAccessibility(isBackVisible) {
+    const hidingFace = isBackVisible ? elCoverFace : elCardFaceBack;
+    const active = document.activeElement;
+    if (active && hidingFace.contains(active)) {
+      if (!elBtnReplayCover.classList.contains("is-hidden")) {
+        elBtnReplayCover.focus({ preventScroll: true });
+      } else if (!isSharedRecipient) {
+        elBtnToggleMode.focus({ preventScroll: true });
+      }
+    }
     elCoverFace.inert = isBackVisible;
     elCoverFace.setAttribute("aria-hidden", String(isBackVisible));
     elCardFaceBack.inert = !isBackVisible;
@@ -1494,27 +1543,40 @@
         : preset.mode === "warm"
         ? ["#f4c95d", "#e89f3f", "#fbe4a8", "#d97343"]
         : THEME_CONFETTI[state.theme] || THEME_CONFETTI.white;
-    const cardRect = elCardScene.getBoundingClientRect();
+    let cardRect = elCardScene.getBoundingClientRect();
     const originX = cardRect.left + cardRect.width / 2;
     const originY = cardRect.top + cardRect.height * 0.42;
 
     const pieces = Array.from({ length: preset.count }, (_, i) => {
       const layer = i % 10 === 0 ? 1.5 : i % 3 === 0 ? 1.15 : 0.78;
       if (preset.mode === "snow") {
+        /* Bias flakes toward left/right edges so back letter text stays clean and readable */
+        const flank = i % 4 !== 0;
+        let x;
+        if (flank) {
+          const leftSide = i % 2 === 0;
+          const band = cardRect.width * 0.16 + 56;
+          x = leftSide
+            ? cardRect.left - 56 + Math.random() * band
+            : cardRect.right - cardRect.width * 0.16 + Math.random() * band;
+        } else {
+          x = cardRect.left + Math.random() * cardRect.width;
+        }
+        x = Math.min(w - 8, Math.max(8, x));
         return {
-          x: Math.max(0, cardRect.left - 30) + Math.random() * (cardRect.width + 60),
-          y: Math.max(20, cardRect.top - 20) + Math.random() * (cardRect.height * 0.3),
-          vx: (Math.random() - 0.5) * 1.8 * layer,
-          vy: (1.2 + Math.random() * 1.8) * layer,
-          gravity: 0.018 * layer,
+          x,
+          y: Math.max(12, cardRect.top - 24) + Math.random() * (cardRect.height * 0.35),
+          vx: (Math.random() - 0.5) * 1.4 * layer,
+          vy: (1.1 + Math.random() * 1.6) * layer,
+          gravity: 0.016 * layer,
           drag: 0.996,
-          size: (4.5 + Math.random() * 5.5) * layer,
+          size: (3.6 + Math.random() * 4.2) * layer,
           rot: 0,
           vrot: 0,
           flip: 0,
           vflip: 0,
           color: palette[i % palette.length],
-          alpha: 0.9,
+          alpha: 0.52,
           circle: true,
         };
       }
@@ -1573,6 +1635,7 @@
         elConfettiCanvas.width = w * dpr;
         elConfettiCanvas.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cardRect = elCardScene.getBoundingClientRect();
       }
 
       ctx.clearRect(0, 0, w, h);
@@ -1589,11 +1652,22 @@
         if (p.alpha <= 0) continue;
         alive += 1;
 
+        let drawAlpha = Math.max(0, p.alpha);
+        if (
+          preset.mode === "snow" &&
+          p.x > cardRect.left + 28 &&
+          p.x < cardRect.right - 28 &&
+          p.y > cardRect.top + 36 &&
+          p.y < cardRect.bottom - 36
+        ) {
+          drawAlpha *= 0.32;
+        }
+
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         if (!p.circle) ctx.scale(1, Math.cos(p.flip));
-        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.globalAlpha = drawAlpha;
         ctx.fillStyle = p.color;
         if (p.circle) {
           ctx.beginPath();
@@ -1687,6 +1761,35 @@
     return lines.map((line) => line.trim()).filter(Boolean);
   }
 
+  /* Normalize any shorter/delayed child keyframes onto the single `totalMs` clock so rewind stays 100% locked */
+  function normalizeFrames(frames, opts = {}, totalMs) {
+    const duration = opts.duration ?? totalMs;
+    const delay = opts.delay ?? 0;
+    const easing = opts.easing || "linear";
+    const lastIdx = frames.length - 1;
+    const mapped = frames.map((frame, i) => {
+      const localOffset = frame.offset ?? (lastIdx > 0 ? i / lastIdx : 1);
+      const t = delay + localOffset * duration;
+      const offset = totalMs > 0 ? Math.min(1, Math.max(0, t / totalMs)) : 1;
+      const next = { ...frame, offset };
+      if (i === 0 && frames.length === 2 && easing !== "linear" && !next.easing) {
+        next.easing = easing;
+      }
+      return next;
+    });
+    if (mapped.length && mapped[0].offset > 0) {
+      const head = { ...mapped[0], offset: 0 };
+      delete head.easing;
+      mapped.unshift(head);
+    }
+    if (mapped.length && mapped[mapped.length - 1].offset < 1) {
+      const tail = { ...mapped[mapped.length - 1], offset: 1 };
+      delete tail.easing;
+      mapped.push(tail);
+    }
+    return mapped;
+  }
+
   function playSignatureExit(exit, plan) {
     clearSignatureExit();
     elFlipCard.dataset.exit = "play";
@@ -1705,10 +1808,20 @@
       spawn,
       one: (selector) => elCoverFace.querySelector(selector),
       all: (selector) => Array.from(elCoverFace.querySelectorAll(selector)),
-      /* One failing child must never take the card flip down with it */
-      add: (el, frames, opts) => {
-        if (!el) return;
-        tryDo(() => exitAnims.push(el.animate(frames, { fill: "both", easing: "linear", ...opts })));
+      /* One failing child must never take the card flip down with it; all children share `plan.ms` */
+      add: (el, frames, opts = {}) => {
+        if (!el) return null;
+        try {
+          const anim = el.animate(normalizeFrames(frames, opts, plan.ms), {
+            duration: plan.ms,
+            easing: "linear",
+            fill: "both",
+          });
+          exitAnims.push(anim);
+          return anim;
+        } catch {
+          return null;
+        }
       },
       copyOf: (source, parent) => {
         const copy = source.cloneNode(true);
@@ -1863,13 +1976,17 @@
   function setFlightDirection(rewind) {
     if (!flight || flight.rewinding === rewind) return;
     flight.rewinding = rewind;
+    if (rewind && flight.to === "front" && elFlipCard.dataset.motion !== "hold") {
+      holdEntrance();
+    }
+    const now = flight.clock.currentTime || 0;
     let rate = 1;
     if (rewind) {
-      const now = flight.clock.currentTime || 0;
       rate = now <= flight.leadMs ? -Math.max(2, now / 120) : -1.8;
     }
     try {
       [...activeAnims, ...exitAnims].forEach((a) => {
+        a.currentTime = now;
         a.playbackRate = rate;
       });
       armFlightTimeout(rate);
@@ -1899,7 +2016,10 @@
     elFaceShades.forEach((s) => activeAnims.push(s.animate(plan.shade, opts)));
     if (tilt !== "none") {
       activeAnims.push(
-        elCoverFace.animate([{ transform: tilt }, { transform: "rotateY(0deg)" }], { duration: 160, easing: "ease-out" })
+        elCoverFace.animate(
+          normalizeFrames([{ transform: tilt }, { transform: "rotateY(0deg)" }], { duration: 160, easing: "ease-out" }, plan.ms),
+          opts
+        )
       );
     }
 
@@ -1966,7 +2086,8 @@
 
     const isView = mode === "view";
     elBtnToggleMode.textContent = isView ? "편집하기" : "미리보기";
-    [elBtnReplayCover, elBtnSavePng, elBtnSaveStory].forEach((btn) => {
+    elBtnReplayCover.classList.remove("is-hidden");
+    [elBtnSavePng, elBtnSaveStory].forEach((btn) => {
       btn.classList.toggle("is-hidden", !isView);
     });
     elBtnMakeOwn.classList.add("is-hidden");
