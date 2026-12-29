@@ -11,7 +11,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,700..800&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600;62..125,800&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
   <link rel="stylesheet" href="styles.css" />
@@ -29,7 +29,7 @@
     </div>
     <div class="topbar-actions">
       <button type="button" id="btnToggleMode" class="btn-text">미리보기</button>
-      <button type="button" id="btnCreateLink" class="btn-primary">짧은 링크 만들기</button>
+      <button type="button" id="btnCreateLink" class="btn-primary">카드 보내기</button>
     </div>
   </header>
 
@@ -77,7 +77,7 @@
                 <line x1="84" y1="90" x2="83" y2="109" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
                 <line x1="106" y1="90" x2="107" y2="109" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
                 <line x1="120" y1="87" x2="122" y2="107" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-                <g fill="#fffdf8" stroke="currentColor" stroke-width="2">
+                <g class="sheep-wool">
                   <circle cx="66" cy="60" r="20"/>
                   <circle cx="88" cy="46" r="22"/>
                   <circle cx="114" cy="52" r="21"/>
@@ -90,12 +90,12 @@
                 <path d="M52 72C60 79 74 79 81 72" stroke="var(--c-accent)" stroke-width="6.5" stroke-linecap="round"/>
                 <path d="M62 77L58 94" stroke="var(--c-accent)" stroke-width="6" stroke-linecap="round"/>
                 <!-- Face -->
-                <ellipse cx="52" cy="61" rx="16" ry="13.5" fill="var(--c-ink)"/>
-                <ellipse cx="36" cy="57" rx="8" ry="4" transform="rotate(-22 36 57)" fill="var(--c-ink)"/>
-                <ellipse cx="66" cy="55" rx="7" ry="3.8" transform="rotate(24 66 55)" fill="var(--c-ink)"/>
-                <circle cx="46" cy="59" r="2" fill="#fffdf8"/>
-                <circle cx="56" cy="59" r="2" fill="#fffdf8"/>
-                <path d="M48 66C50 68 53 68 55 66" stroke="#fffdf8" stroke-width="1.6" stroke-linecap="round"/>
+                <ellipse class="sheep-face" cx="52" cy="61" rx="16" ry="13.5"/>
+                <ellipse class="sheep-face" cx="36" cy="57" rx="8" ry="4" transform="rotate(-22 36 57)"/>
+                <ellipse class="sheep-face" cx="66" cy="55" rx="7" ry="3.8" transform="rotate(24 66 55)"/>
+                <circle class="sheep-eye" cx="46" cy="59" r="2"/>
+                <circle class="sheep-eye" cx="56" cy="59" r="2"/>
+                <path class="sheep-mouth" d="M48 66C50 68 53 68 55 66" stroke-width="1.6" stroke-linecap="round"/>
               </svg>
             </span>
 
@@ -199,7 +199,7 @@
       </div>
 
       <div class="panel-section">
-        <div class="section-label">카드 디자인 (9종)</div>
+        <div class="section-label">카드 디자인</div>
         <div class="design-picker" role="group" aria-label="카드 디자인">
           <button type="button" class="design-btn is-active" data-design="editorial">기본</button>
           <button type="button" class="design-btn" data-design="headline">헤드라인</button>
@@ -299,8 +299,8 @@
 
         <div class="field-row">
           <label class="field">
-            <span>보내는 사람</span>
-            <input type="text" id="inputFrom" maxlength="28" value="" placeholder="예: From. 민수" />
+            <span>보내는 사람 <strong aria-hidden="true">*</strong></span>
+            <input type="text" id="inputFrom" maxlength="28" value="" placeholder="예: From. 민수" required />
           </label>
           <label class="field">
             <span>날짜</span>
@@ -310,7 +310,7 @@
       </div>
 
       <p class="panel-note">
-        <strong>짧은 링크 만들기</strong>를 누르면 <code>/c/xxxxxxxx</code> 형태의 짧은 공유 주소가 발급됩니다.
+        <strong>카드 보내기</strong>를 누르면 링크가 만들어져 카톡·인스타 DM으로 바로 보낼 수 있어요. 링크 미리보기에는 보낸 사람만 표시되고 편지 내용은 숨겨집니다.
       </p>
     </aside>
   </main>

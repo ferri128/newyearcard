@@ -1,7 +1,7 @@
 # HANDOFF.md — newyearcard (2027 신년 인사 카드)
 
 ## 현재 상태
-- **배포 URL**: `https://newyearcard-2027.pages.dev` (`c74d683` 배포 완료)
+- **배포 URL**: `https://newyearcard-2027.pages.dev` (`1e79f24` 배포 완료, 1차 패치 커밋·푸시 예정)
 - **저장소**: `https://github.com/ferri128/newyearcard` (`main` 푸시 시 Cloudflare Pages 자동 배포)
 - **로컬 경로**: `C:\Users\wh070\Desktop\paseo\newyearcard`
 - **KV 저장소**: `newyearcard-kv` (`CARDS_KV` 바인딩 — Production / Preview 모두 연결)
@@ -25,15 +25,17 @@
 | **전환 모션 & 추가 컬러 4종 병렬 설계** | **Claude Opus 5.6 · Codex GPT-6.3-Astra** | 변경 없음 (리뷰 보고) |
 | **원터치 양면 토글 플립 + “집어 들어 넘기기” WAAPI + 컬러 4종 추가(총 8종)** | **Gemini Helium (Medium)** | `index.html`, `styles.css`, `designs.css`, `app.js`, `functions/api/cards.js`, `HANDOFF.md` (`264be19` 푸시 완료) |
 | **9종 고유 전환 궤적 2라운드 토론 합의** | **Claude Opus 5.6 · Codex GPT-6.3-Astra** | 변경 없음 (리뷰 보고) |
-| **`DESIGN_MOTION` 단일 테이블 + WAAPI 단일 시계 + 9종 고유 전환 궤적 구현** | **Gemini Helium (Medium)** | `styles.css`, `app.js`, `HANDOFF.md` |
+| **`DESIGN_MOTION` 단일 테이블 + WAAPI 단일 시계 + 9종 고유 전환 궤적 구현** | **Gemini Helium (Medium)** | `styles.css`, `app.js`, `HANDOFF.md` (`1e79f24` 푸시 완료) |
+| **3사 비판 리뷰 (디자인/UX · 엔지니어링/보안 · 모바일/바이럴)** | **Claude Opus 5.6 · Codex GPT-6.3-Astra · Gemini Pro** | 변경 없음 (리뷰 보고) |
+| **1차 패치 (플립 큐 상태 분리, OG 개인정보 보호, SSR 초기 데이터 주입, 다크 양 대비, 듀얼 톤 스와치, 폰트·카피·문서 정리)** | **Gemini Helium (Medium)** | `index.html`, `styles.css`, `designs.css`, `app.js`, `functions/api/cards.js`, `functions/c/[id].js`, `README.md`, `HANDOFF.md` |
 
-## 9종 디자인 × 4컬러 (총 36조합)
+## 9종 디자인 × 8컬러 (총 72조합)
 - 디자인: `editorial`(기본), `headline`(20/27 색지), `sentence`(고운바탕 한 문장), `winter`(창가의 밤·눈), `sheep`(구름 양·니트 띠), `poster`(스위스 포스터), `sunrise`(바우하우스 첫 해), `ticket`(2027 보딩패스), `stamp`(항공엽서·우표·소인)
-- 컬러: `white`(코튼), `butter`(버터), `forest`(포레스트), `midnight`(미드나잇)
+- 컬러: `white`(코튼), `butter`(버터), `camellia`(동백), `latte`(라떼), `forest`(포레스트), `glacier`(살얼음), `wine`(뱅쇼), `midnight`(미드나잇)
 
 ## 남은 확인 사항
-1. 현재 미커밋 변경분 커밋·푸시 → Cloudflare Pages 자동 재배포
-2. 재배포 후 실제 브라우저·휴대폰에서 9종 디자인 × 4테마 전환, 3D 뒤집기, A5 인쇄, 기존 `/c/efsj5g` 하위호환 확인
+1. 재배포 후 실제 브라우저·휴대폰에서 9종 디자인 × 8테마 전환, 빠른 연타 3D 뒤집기, 기존 `/c/efsj5g` 하위호환 및 OG 메타 확인
+2. (선택) 2차 패치 후보: 동적/정적 `og:image` 및 이미지 저장, `localStorage` 임시저장/보낸 카드 목록, API 레이트 리밋/Turnstile, 디자인 썸네일 미리보기, 프리셋 덮어쓰기 확인창
 
 ## 주의
 - **배포 자동화 승인됨 (newyearcard 한정)**: 사용자 요청으로 `newyearcard` 프로젝트 변경분은 작업 완료 후 별도 확인 없이 커밋·푸시하여 Cloudflare Pages 자동 재배포 진행.

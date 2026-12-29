@@ -98,6 +98,10 @@ export async function onRequestPost(context) {
     createdAt: new Date().toISOString(),
   };
 
+  if (!card.from) {
+    return json({ error: "보내는 사람 이름을 입력해 주세요." }, 400);
+  }
+
   if (!card.title && !card.message) {
     return json({ error: "제목 또는 내용을 한 글자 이상 입력해 주세요." }, 400);
   }

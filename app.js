@@ -20,27 +20,27 @@
     },
     family: {
       to: "To. 사랑하는 가족에게",
-      subline: "늘 감사하고 사랑합니다",
-      title: "올 한 해도 건강하고\n웃음 가득한 한 해 되세요",
+      subline: "늘 고맙고 사랑해요",
+      title: "올해도 건강하고\n웃을 일 가득하길 바라요",
       message:
-        "언제나 든든하게 응원해주고 곁에 있어줘서 정말 감사합니다. 2027년에는 아프지 말고 건강하시고, 함께 모여서 웃을 일이 더 많은 한 해가 되었으면 좋겠습니다.",
-      wish: "모두 건강하고 평안한 2027년 보내기",
+        "언제나 든든하게 응원해주고 곁에 있어줘서 정말 고마워요. 2027년에는 아프지 말고 편하게 지내시고, 다 같이 모여 웃는 날이 더 많았으면 좋겠어요.",
+      wish: "온 가족 모두 건강하고 평안하기",
     },
     work: {
-      to: "To. 함께 고생한 동료님께",
-      subline: "올 한 해도 감사합니다",
-      title: "새해 복 많이 받으시고\n멋진 한 해 되시길 응원합니다",
+      to: "To. 소중한 동료에게",
+      subline: "올 한 해도 고마웠어요",
+      title: "새해 복 많이 받으시고\n멋진 2027년 보내세요",
       message:
-        "지난 한 해 동안 함께 일하며 정말 많이 배우고 감사했습니다. 2027년에도 건강하시고, 준비하시는 모든 일에 좋은 결과와 기분 좋은 여유가 함께하길 바랍니다.",
-      wish: "칼퇴, 성공적인 프로젝트, 그리고 건강!",
+        "작년 한 해 같이 일하면서 많이 배우고 도움받았습니다. 2027년에도 건강 잘 챙기시고, 하시는 일마다 기분 좋은 결과와 여유가 함께하길 응원할게요.",
+      wish: "원하는 일도, 쉬는 시간도 넉넉한 한 해",
     },
     lover: {
       to: "To. 내가 제일 좋아하는 사람",
-      subline: "올해도 함께라서 좋아요",
-      title: "2027년의 시작을\n너와 함께할 수 있어서 행복해",
+      subline: "올해도 함께라서 좋아",
+      title: "2027년의 시작을\n너랑 맞이해서 행복해",
       message:
-        "작년 내내 내 하루를 제일 따뜻하게 만들어줘서 고마워. 올해도 서두르지 않고 우리만의 속도로, 오래 기억될 좋은 추억들을 같이 만들어가자.",
-      wish: "사계절 내내 함께 웃으며 보내기",
+        "작년 내내 내 하루를 제일 따뜻하게 만들어줘서 고마워. 올해도 서두르지 않고 우리 속도로, 오래 기억할 좋은 추억들 많이 만들어가자.",
+      wish: "사계절 내내 같이 웃으며 보내기",
     },
   };
 
@@ -208,7 +208,7 @@
         { transform: `translate3d(0,${-2 * k}px,0) scale(1.005) rotateX(0deg) rotateZ(0deg)`, offset: 0.9 },
         { transform: "translate3d(0,0,0) scale(1) rotateX(0deg) rotateZ(0deg)", offset: 1 },
       ],
-      at: 0.6,
+      at: 0.24, /* matches actual 90deg pass (~211ms) for stamp curve */
     },
   };
   const TILT_DESIGNS = new Set(["editorial", "winter", "sheep", "stamp"]);
@@ -255,8 +255,11 @@
   let confettiRaf = null;
   let motionTimer = null;
   let flipEndTimer = null;
+  let helloTimer = null;
+  let flipGen = 0;
   let isFlipping = false;
-  let queuedToggle = null;
+  let desiredFace = null; // "front" | "back" | null
+  let desiredStrength = 0.8;
   let turnDeg = 180; // builder starts on back (180deg); view starts on front (0deg)
   let activeAnims = [];
 
@@ -614,6 +617,7 @@
   }
 
   function cancelFlipAnims() {
+    flipGen += 1;
     activeAnims.forEach((a) => {
       try {
         a.cancel();
@@ -626,52 +630,76 @@
       clearTimeout(flipEndTimer);
       flipEndTimer = null;
     }
-    queuedToggle = null;
+    desiredFace = null;
     isFlipping = false;
   }
 
+  function finishFlipCycle(gen, toDeg) {
+    if (gen !== flipGen) return;
+    elFlipCard.style.setProperty("--turn", `${toDeg}deg`);
+    activeAnims.forEach((a) => {
+      try {
+        a.cancel();
+      } catch {
+        // ignore
+      }
+    });
+    activeAnims = [];
+    if (flipEndTimer) {
+      clearTimeout(flipEndTimer);
+      flipEndTimer = null;
+    }
+    isFlipping = false;
+
+    const currentFace = isShowingBack() ? "back" : "front";
+    if (desiredFace && desiredFace !== currentFace) {
+      const nextFace = desiredFace;
+      const nextStrength = desiredStrength;
+      desiredFace = null;
+      requestFace(nextFace, nextStrength);
+    } else {
+      desiredFace = null;
+    }
+  }
+
   function runPickUpAndFlip(spec, fromDeg, toDeg, strength) {
-    if (REDUCED_MOTION) {
+    if (REDUCED_MOTION || !elFlipCard.animate) {
       elFlipCard.style.setProperty("--turn", `${toDeg}deg`);
       return;
     }
+    const gen = ++flipGen;
     isFlipping = true;
     const opts = { duration: spec.ms, easing: "linear", fill: "none" };
     const turnOpts = { duration: spec.ms, easing: "linear", fill: "forwards" };
 
-    if (elFlipCard.animate) {
-      const turnAnim = elFlipCard.animate(spec.turnFrames(fromDeg, toDeg), turnOpts);
+    let turnAnim = null;
+    try {
+      turnAnim = elFlipCard.animate(spec.turnFrames(fromDeg, toDeg), turnOpts);
       activeAnims.push(turnAnim);
-    }
-    if (elCardLift && elCardLift.animate) {
-      activeAnims.push(elCardLift.animate(spec.lift(strength), opts));
-    }
-    if (elCardShadow && elCardShadow.animate) {
-      activeAnims.push(elCardShadow.animate(buildShadowFrames(spec.at), opts));
-    }
-    elFaceShades.forEach((s) => {
-      if (s.animate) activeAnims.push(s.animate(buildShadeFrames(spec.at), opts));
-    });
-
-    flipEndTimer = setTimeout(() => {
-      elFlipCard.style.setProperty("--turn", `${toDeg}deg`);
-      activeAnims.forEach((a) => {
-        try {
-          a.cancel();
-        } catch {
-          // ignore
-        }
-      });
-      activeAnims = [];
-      isFlipping = false;
-      flipEndTimer = null;
-
-      if (queuedToggle) {
-        const nextStrength = queuedToggle;
-        queuedToggle = null;
-        toggleCardFace(true, nextStrength);
+      if (elCardLift && elCardLift.animate) {
+        activeAnims.push(elCardLift.animate(spec.lift(strength), opts));
       }
-    }, spec.ms);
+      if (elCardShadow && elCardShadow.animate) {
+        activeAnims.push(elCardShadow.animate(buildShadowFrames(spec.at), opts));
+      }
+      elFaceShades.forEach((s) => {
+        if (s.animate) activeAnims.push(s.animate(buildShadeFrames(spec.at), opts));
+      });
+    } catch {
+      finishFlipCycle(gen, toDeg);
+      return;
+    }
+
+    if (turnAnim && turnAnim.finished) {
+      turnAnim.finished.then(
+        () => finishFlipCycle(gen, toDeg),
+        () => {
+          // cancelled safely
+        }
+      );
+    }
+    // Safety fallback if finished never resolves
+    flipEndTimer = setTimeout(() => finishFlipCycle(gen, toDeg), spec.ms + 120);
   }
 
   function replaySignatureMotion(delayMs = 0) {
@@ -694,15 +722,19 @@
     return elFlipCard.classList.contains("is-flipped");
   }
 
-  /* ---------- Unified One-Tap Toggle (Front <-> Back) ---------- */
-  function toggleCardFace(animate = true, strengthOverride = null) {
+  /* ---------- Explicit Face Request + Unified Toggle ---------- */
+  function requestFace(targetFace, strengthOverride = null, animate = true) {
     if (isFlipping && animate) {
-      queuedToggle = strengthOverride ?? 0.8;
+      desiredFace = targetFace;
+      desiredStrength = strengthOverride ?? 0.8;
+      return;
+    }
+    const goBack = targetFace === "back";
+    if (isShowingBack() === goBack) {
+      if (!goBack) replaySignatureMotion(80);
       return;
     }
 
-    const wasBack = isShowingBack();
-    const goBack = !wasBack;
     const spec = DESIGN_MOTION[state.design] || DESIGN_MOTION.editorial;
     const strength = strengthOverride ?? (goBack ? 1.0 : 0.75);
 
@@ -745,6 +777,11 @@
     }
   }
 
+  function toggleCardFace(animate = true, strengthOverride = null) {
+    const baseFace = isFlipping && desiredFace ? desiredFace : isShowingBack() ? "back" : "front";
+    requestFace(baseFace === "back" ? "front" : "back", strengthOverride, animate);
+  }
+
   function setFaceImmediate(showBack) {
     cancelConfetti();
     cancelFlipAnims();
@@ -761,6 +798,12 @@
     document.body.dataset.mode = mode;
     document.body.dataset.recipient = isSharedRecipient ? "true" : "false";
 
+    if (helloTimer) {
+      clearTimeout(helloTimer);
+      helloTimer = null;
+    }
+    delete elFlipCard.dataset.hello;
+
     if (mode === "view") {
       setFaceImmediate(false);
       elBtnToggleMode.textContent = "편집하기";
@@ -771,7 +814,10 @@
       replaySignatureMotion(120);
       if (!REDUCED_MOTION) {
         elFlipCard.dataset.hello = "true";
-        setTimeout(() => delete elFlipCard.dataset.hello, 1200);
+        helloTimer = setTimeout(() => {
+          delete elFlipCard.dataset.hello;
+          helloTimer = null;
+        }, 1200);
       }
     } else {
       if (motionTimer) clearTimeout(motionTimer);
@@ -829,9 +875,9 @@
 
   /* Unified click handler: tap anywhere on card to toggle front <-> back */
   elCardScene.addEventListener("click", (e) => {
-    // Do not flip when dragging to select message text
-    const sel = window.getSelection && window.getSelection().toString();
-    if (sel && sel.trim().length > 0) return;
+    // Only skip flip when text is actively selected inside the card itself
+    const sel = window.getSelection && window.getSelection();
+    if (sel && sel.toString().trim().length > 0 && elCardScene.contains(sel.anchorNode)) return;
     if (e.target && e.target.closest("a, input, textarea")) return;
     toggleCardFace(true);
   });
@@ -897,14 +943,18 @@
       const copied = await copyText(data.url);
       showToast(
         copied
-          ? "짧은 링크를 만들고 복사했어요!"
-          : "짧은 링크가 생성됐어요. 복사 버튼을 눌러주세요."
+          ? "카드가 완성됐어요! 링크를 복사했습니다."
+          : "카드가 완성됐어요. 복사 버튼을 눌러 전달해 주세요."
       );
     } catch (err) {
-      showToast(err.message || "서버 연결을 확인해 주세요.");
+      const msg =
+        err && err.message && !/failed to fetch|networkerror/i.test(err.message)
+          ? err.message
+          : "네트워크 연결을 확인하고 다시 시도해 주세요.";
+      showToast(msg);
     } finally {
       elBtnCreateLink.disabled = false;
-      elBtnCreateLink.textContent = "짧은 링크 만들기";
+      elBtnCreateLink.textContent = "카드 보내기";
     }
   }
 
@@ -1000,11 +1050,7 @@
       invalidateShareLink();
       syncInputs();
       render();
-      if (isShowingBack()) {
-        toggleCardFace(true, 0.5);
-      } else {
-        replaySignatureMotion(80);
-      }
+      requestFace("front", 0.5);
     });
   });
 
@@ -1019,11 +1065,10 @@
   ].forEach(([key, el]) => {
     el.addEventListener("input", () => {
       state[key] = el.value;
-      if (
-        (key === "title" || key === "message" || key === "wish" || key === "date") &&
-        !isShowingBack()
-      ) {
-        toggleCardFace(true, 0.5);
+      if (key === "subline") {
+        requestFace("front", 0.5);
+      } else if (key === "title" || key === "message" || key === "wish" || key === "date") {
+        requestFace("back", 0.5);
       }
       invalidateShareLink();
       render();
@@ -1036,7 +1081,25 @@
     render();
   });
 
-  // Boot
+  // Boot: use server-injected initial card JSON on /c/:id to eliminate double KV fetch & flash
+  const initialScript = $("initialCard");
+  if (initialScript) {
+    try {
+      const parsed = JSON.parse(initialScript.textContent || "null");
+      if (parsed && typeof parsed === "object") {
+        isSharedRecipient = true;
+        applySafeCard(parsed);
+        syncInputs();
+        render();
+        setMode("view");
+        hideStatus();
+        return;
+      }
+    } catch {
+      // fall through to fetch path
+    }
+  }
+
   const pathMatch = location.pathname.match(CARD_PATH_RE);
   if (pathMatch) {
     loadSharedCard(pathMatch[1].toLowerCase());

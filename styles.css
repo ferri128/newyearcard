@@ -18,9 +18,7 @@
   --ease-flip: cubic-bezier(0.6, 0, 0.2, 1);
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --flip-ms: 0.9s;
-  --flip-ease: var(--ease-flip);
-  --reveal-start: 0.45s;
+  --reveal-start: 0.44s;
 }
 
 *,
@@ -875,20 +873,21 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
 }
 
 .dot {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.16);
 }
 
-.dot-white { background: #faf7f2; }
-.dot-butter { background: #fbf3dc; }
-.dot-forest { background: #2f5b4f; }
-.dot-midnight { background: #141923; }
-.dot-camellia { background: #b4283c; }
-.dot-glacier { background: #1f5488; }
-.dot-latte { background: #c9a98b; }
-.dot-wine { background: #3b1420; }
+/* Dual-tone swatches showing actual card background + accent */
+.dot-white { background: linear-gradient(135deg, #faf7f2 52%, #c0512f 52%); }
+.dot-butter { background: linear-gradient(135deg, #fbf3dc 52%, #d95c3a 52%); }
+.dot-forest { background: linear-gradient(135deg, #f1f4f0 52%, #2f5b4f 52%); }
+.dot-midnight { background: linear-gradient(135deg, #141923 52%, #f4c95d 52%); }
+.dot-camellia { background: linear-gradient(135deg, #f6e1df 52%, #b4283c 52%); }
+.dot-glacier { background: linear-gradient(135deg, #dfeaf2 52%, #1f5488 52%); }
+.dot-latte { background: linear-gradient(135deg, #e4d0bc 52%, #86351a 52%); }
+.dot-wine { background: linear-gradient(135deg, #3b1420 52%, #f0b98a 52%); }
 
 .fields {
   gap: 14px;
