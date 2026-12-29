@@ -242,8 +242,10 @@ body[data-mode="view"] .panel {
 
 .canvas-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-height: 36px;
 }
 
@@ -764,6 +766,138 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
   text-decoration: underline;
 }
 
+.share-result-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.share-export-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+
+.btn-mini-outline {
+  appearance: none;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 9px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-mini-outline:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.section-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-tiny-link {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.btn-tiny-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.recent-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recent-meta strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-meta span {
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.recent-actions button,
+.recent-actions a {
+  appearance: none;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.recent-actions button:hover,
+.recent-actions a:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
 .panel-section {
   display: flex;
   flex-direction: column;
@@ -817,14 +951,144 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
   background: var(--bg);
   border: 1.5px solid transparent;
   border-radius: 8px;
-  padding: 9px 6px;
+  padding: 8px 6px 7px;
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ink-2);
   cursor: pointer;
   white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, transform 0.3s var(--ease-spring);
+}
+
+.d-thumb {
+  width: 100%;
+  height: 36px;
+  border-radius: 5px;
+  background: #faf7f2;
+  border: 1px solid rgba(28, 26, 23, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.d-thumb i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 0.95;
+  color: #1c1a17;
+}
+
+.d-thumb--editorial i {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #c0512f;
+}
+
+.d-thumb--headline {
+  background: #a8431f;
+  border-color: #a8431f;
+}
+.d-thumb--headline i {
+  color: #faf7f2;
+  font-size: 10.5px;
+  letter-spacing: -0.04em;
+}
+
+.d-thumb--sentence i {
+  font-family: "Gowun Batang", Georgia, serif;
+  font-size: 10.5px;
+  color: #2c2823;
+}
+
+.d-thumb--winter {
+  background: #1d2738;
+  border-color: #1d2738;
+}
+.d-thumb--winter i {
+  width: 16px;
+  height: 18px;
+  border: 1px solid rgba(244, 245, 247, 0.6);
+  background: linear-gradient(90deg, transparent 46%, #1d2738 46%, #1d2738 54%, transparent 54%),
+              linear-gradient(0deg, transparent 46%, #1d2738 46%, #1d2738 54%, transparent 54%),
+              #f4c95d;
+  border-radius: 2px;
+}
+
+.d-thumb--sheep i {
+  width: 24px;
+  height: 14px;
+  border-radius: 999px;
+  background: #fffdf8;
+  border: 1.5px solid #35302a;
+  box-shadow: -7px 0 0 -2px #35302a;
+}
+
+.d-thumb--poster {
+  background: #fbf3dc;
+  border-top: 6px solid #1c1a17;
+}
+.d-thumb--poster i {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.d-thumb--sunrise {
+  background: linear-gradient(180deg, #faf7f2 58%, #2f5b4f 58%);
+}
+.d-thumb--sunrise i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #d95c3a;
+  transform: translateY(3px);
+}
+
+.d-thumb--ticket {
+  border-style: dashed;
+  border-color: rgba(28, 26, 23, 0.35);
+}
+.d-thumb--ticket i {
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  color: #5b554e;
+}
+
+.d-thumb--stamp {
+  background: repeating-linear-gradient(
+    -45deg,
+    #c0512f 0 4px,
+    #faf7f2 4px 8px,
+    #1f5488 8px 12px,
+    #faf7f2 12px 16px
+  );
+  padding: 3px;
+}
+.d-thumb--stamp i {
+  width: 100%;
+  height: 100%;
+  background: #faf7f2;
+  border-radius: 2px;
+  display: block;
+  position: relative;
+}
+.d-thumb--stamp i::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 8px;
+  height: 10px;
+  border: 1px solid #c0512f;
+  background: rgba(192, 81, 47, 0.14);
 }
 
 .design-btn:hover {
@@ -1073,8 +1337,22 @@ body[data-mode="view"] .flip-card.is-flipped .card-face--back .card-foot { trans
   .btn-text,
   .chip,
   .theme-btn,
-  .design-btn {
+  .design-btn,
+  .btn-mini-outline,
+  .btn-tiny-link,
+  .recent-actions button,
+  .recent-actions a {
     min-height: 40px;
+  }
+
+  .btn-tiny-link,
+  .recent-actions button,
+  .recent-actions a {
+    min-width: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
   }
 
   .btn-primary {

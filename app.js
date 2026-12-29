@@ -230,6 +230,31 @@
   };
 
   const CARD_PATH_RE = /^\/c\/([2-9a-hj-km-np-z]{6,10})\/?$/i;
+  const ID_ONLY_RE = /^[2-9a-hj-km-np-z]{6,10}$/i;
+  const DRAFT_KEY = "newyearcard_draft_v1";
+  const RECENT_KEY = "newyearcard_recent_v1";
+  const RECENT_MAX = 10;
+  const DESIGN_LABELS = {
+    editorial: "기본",
+    headline: "헤드라인",
+    sentence: "한 문장",
+    winter: "겨울 밤",
+    sheep: "구름 양",
+    poster: "포스터",
+    sunrise: "첫 해",
+    ticket: "티켓",
+    stamp: "항공엽서",
+  };
+  const THEME_PALETTE = {
+    white:    { outer: "#efeae1", bg: "#faf7f2", ink: "#1c1a17", muted: "#655e55", line: "#e2dad0", accent: "#c0512f", accentText: "#a8431f" },
+    butter:   { outer: "#f2e6c6", bg: "#fbf3dc", ink: "#231f1a", muted: "#635845", line: "#e2d2ad", accent: "#d95c3a", accentText: "#a83c22" },
+    forest:   { outer: "#dfe6de", bg: "#f1f4f0", ink: "#1b241e", muted: "#515e56", line: "#cdd6cc", accent: "#2f5b4f", accentText: "#2f5b4f" },
+    midnight: { outer: "#0d1118", bg: "#141923", ink: "#f4f5f7", muted: "#9ea7b5", line: "#293242", accent: "#f4c95d", accentText: "#f4c95d" },
+    camellia: { outer: "#ebd0cd", bg: "#f6e1df", ink: "#2e1719", muted: "#70494b", line: "#e4c6c4", accent: "#b4283c", accentText: "#a52235" },
+    glacier:  { outer: "#cedee9", bg: "#dfeaf2", ink: "#13222f", muted: "#48596a", line: "#c4d5e2", accent: "#1f5488", accentText: "#1f5488" },
+    latte:    { outer: "#d6bfa7", bg: "#e4d0bc", ink: "#2c1d14", muted: "#624a3a", line: "#ceb59d", accent: "#86351a", accentText: "#86351a" },
+    wine:     { outer: "#290d16", bg: "#3b1420", ink: "#f9ece4", muted: "#d3aeab", line: "#5d2b3a", accent: "#f0b98a", accentText: "#f0b98a" },
+  };
   const REDUCED_MOTION =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -256,6 +281,7 @@
   let motionTimer = null;
   let flipEndTimer = null;
   let helloTimer = null;
+  let draftTimer = null;
   let flipGen = 0;
   let isFlipping = false;
   let desiredFace = null; // "front" | "back" | null
@@ -292,12 +318,20 @@
   const elBtnToggleMode = $("btnToggleMode");
   const elBtnCreateLink = $("btnCreateLink");
   const elBtnReplayCover = $("btnReplayCover");
+  const elBtnSavePng = $("btnSavePng");
+  const elBtnSaveStory = $("btnSaveStory");
   const elBtnMakeOwn = $("btnMakeOwn");
 
   const elShareResult = $("shareResult");
   const elShareUrlInput = $("shareUrlInput");
   const elShareOpenLink = $("shareOpenLink");
   const elBtnNativeShare = $("btnNativeShare");
+  const elBtnKeepMessage = $("btnKeepMessage");
+  const elBtnShareSavePng = $("btnShareSavePng");
+  const elBtnShareSaveStory = $("btnShareSaveStory");
+  const elRecentSection = $("recentSection");
+  const elRecentList = $("recentList");
+  const elBtnClearRecent = $("btnClearRecent");
   const elToast = $("toast");
 
   const inputs = {
@@ -354,13 +388,702 @@
       });
   }
 
+  /* ---------- localStorage Draft Auto-Save & Recent Sent Links ---------- */
+  function safeStorageGet(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // ignore quota / private mode errors
+    }
+  }
+
+  function safeStorageRemove(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // ignore
+    }
+  }
+
+  function scheduleSaveDraft() {
+    if (isSharedRecipient) return;
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      draftTimer = null;
+      if (isSharedRecipient) return;
+      safeStorageSet(DRAFT_KEY, JSON.stringify(state));
+    }, 300);
+  }
+
+  function loadDraft() {
+    const raw = safeStorageGet(DRAFT_KEY);
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        applySafeCard(parsed, true);
+        return true;
+      }
+    } catch {
+      // ignore corrupted draft
+    }
+    return false;
+  }
+
+  function sanitizeRecentItem(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const rawId = typeof item.id === "string" ? item.id.toLowerCase() : "";
+    if (!ID_ONLY_RE.test(rawId)) return null;
+    const url =
+      location.protocol === "file:"
+        ? `https://newyearcard-2027.pages.dev/c/${rawId}`
+        : `${location.origin}/c/${rawId}`;
+    return {
+      id: rawId,
+      url,
+      to: typeof item.to === "string" ? item.to.slice(0, 32) : "",
+      from: typeof item.from === "string" ? item.from.slice(0, 28) : "",
+      design: VALID_DESIGNS.has(item.design) ? item.design : "editorial",
+      theme: VALID_THEMES.has(item.theme) ? item.theme : "white",
+      createdAt: typeof item.createdAt === "string" ? item.createdAt : "",
+    };
+  }
+
+  function loadRecentList() {
+    const raw = safeStorageGet(RECENT_KEY);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(sanitizeRecentItem).filter(Boolean).slice(0, RECENT_MAX);
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRecentItem(item) {
+    const clean = sanitizeRecentItem(item);
+    if (!clean) return;
+    const list = loadRecentList().filter((x) => x.id !== clean.id);
+    list.unshift(clean);
+    safeStorageSet(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX)));
+    renderRecentList();
+  }
+
+  function removeRecentItem(id) {
+    const list = loadRecentList().filter((x) => x.id !== id);
+    safeStorageSet(RECENT_KEY, JSON.stringify(list));
+    renderRecentList();
+  }
+
+  function renderRecentList() {
+    if (!elRecentSection || !elRecentList) return;
+    const list = loadRecentList();
+    elRecentList.textContent = "";
+    elRecentSection.classList.toggle("is-hidden", list.length === 0);
+
+    list.forEach((item) => {
+      const labelTarget = item.to || "받는 사람 없음";
+      const li = document.createElement("li");
+      li.className = "recent-item";
+
+      const meta = document.createElement("div");
+      meta.className = "recent-meta";
+      const strong = document.createElement("strong");
+      strong.textContent = labelTarget;
+      const span = document.createElement("span");
+      const dLabel = DESIGN_LABELS[item.design] || "기본";
+      const dateStr =
+        typeof item.createdAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(item.createdAt)
+          ? item.createdAt.slice(5, 10).replace("-", "/")
+          : "";
+      span.textContent = `${dLabel}${dateStr ? ` · ${dateStr}` : ""}`;
+      meta.appendChild(strong);
+      meta.appendChild(span);
+
+      const actions = document.createElement("div");
+      actions.className = "recent-actions";
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.textContent = "복사";
+      copyBtn.setAttribute("aria-label", `${labelTarget} 카드 링크 복사`);
+      copyBtn.addEventListener("click", async () => {
+        const ok = await copyText(item.url);
+        showToast(ok ? "링크를 복사했어요!" : "주소를 직접 복사해 주세요.");
+      });
+
+      const openLink = document.createElement("a");
+      openLink.href = item.url;
+      openLink.target = "_blank";
+      openLink.rel = "noopener";
+      openLink.textContent = "열기";
+      openLink.setAttribute("aria-label", `${labelTarget} 카드 새 탭에서 열기`);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.textContent = "×";
+      delBtn.setAttribute("aria-label", `${labelTarget} 기록 삭제`);
+      delBtn.addEventListener("click", () => removeRecentItem(item.id));
+
+      actions.appendChild(copyBtn);
+      actions.appendChild(openLink);
+      actions.appendChild(delBtn);
+
+      li.appendChild(meta);
+      li.appendChild(actions);
+      elRecentList.appendChild(li);
+    });
+  }
+
+  function isPresetTextDirty() {
+    const keys = ["to", "subline", "title", "message", "wish"];
+    return !Object.values(PRESETS).some((preset) =>
+      keys.every((k) => (state[k] || "").trim() === (preset[k] || "").trim())
+    );
+  }
+
+  /* ---------- Client-side Canvas PNG / 9:16 Story Export ---------- */
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const lines = [];
+    String(text || "")
+      .split(/\r?\n/)
+      .forEach((paragraph) => {
+        if (!paragraph) {
+          lines.push("");
+          return;
+        }
+        const words = paragraph.split(/(\s+)/);
+        let line = "";
+        for (const token of words) {
+          if (!token) continue;
+          const candidate = line + token;
+          if (ctx.measureText(candidate).width <= maxWidth) {
+            line = candidate;
+            continue;
+          }
+          if (line.trim()) {
+            lines.push(line.trimEnd());
+            line = "";
+          }
+          if (/^\s+$/.test(token)) continue;
+          if (ctx.measureText(token).width <= maxWidth) {
+            line = token;
+          } else {
+            // Single word wider than maxWidth -> break by character
+            let chunk = "";
+            for (const ch of Array.from(token)) {
+              const test = chunk + ch;
+              if (ctx.measureText(test).width > maxWidth && chunk) {
+                lines.push(chunk);
+                chunk = ch;
+              } else {
+                chunk = test;
+              }
+            }
+            line = chunk;
+          }
+        }
+        if (line.trim()) lines.push(line.trimEnd());
+      });
+    return lines;
+  }
+
+  function fitCanvasSingleLine(ctx, text, maxWidth) {
+    const str = String(text || "");
+    if (!str || ctx.measureText(str).width <= maxWidth) return str;
+    let out = "";
+    for (const ch of Array.from(str)) {
+      if (ctx.measureText(out + ch + "…").width > maxWidth) break;
+      out += ch;
+    }
+    return out + "…";
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  async function exportCardImage(format = "postcard") {
+    const isStory = format === "story";
+    const W = 1080;
+    const H = isStory ? 1920 : 1440;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      showToast("이 브라우저에서는 이미지 저장을 지원하지 않습니다.");
+      return;
+    }
+
+    const sansFont = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    const displayFont = '"Fraunces", Georgia, serif';
+    const serifFont = '"Gowun Batang", Georgia, serif';
+
+    try {
+      if (document.fonts && document.fonts.load) {
+        await Promise.allSettled([
+          document.fonts.load(`600 40px ${displayFont}`, "2027"),
+          document.fonts.load(`400 40px ${serifFont}`, state.subline || "올해도"),
+          document.fonts.load(`500 32px ${sansFont}`, `${state.to}${state.title}${state.from}`),
+        ]);
+      }
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+    } catch {
+      // proceed with fallback fonts
+    }
+
+    const p = THEME_PALETTE[state.theme] || THEME_PALETTE.white;
+    const showBack = isShowingBack();
+    const isHeadline = !showBack && state.design === "headline";
+    const isWinter = !showBack && state.design === "winter";
+    const cardBg = isHeadline ? p.accentText : isWinter ? "#182130" : p.bg;
+    const cardInk = isHeadline || isWinter ? "#faf7f2" : p.ink;
+    const cardMuted = isHeadline
+      ? "rgba(250,247,242,0.82)"
+      : isWinter
+      ? "rgba(244,245,247,0.72)"
+      : p.muted;
+    const cardAccent = isHeadline ? "#faf7f2" : isWinter ? "#f4c95d" : p.accent;
+    const cardAccentText = isHeadline ? "#faf7f2" : isWinter ? "#f4c95d" : p.accentText;
+    const cardLine = isHeadline
+      ? "rgba(250,247,242,0.32)"
+      : isWinter
+      ? "rgba(244,245,247,0.22)"
+      : p.line;
+
+    // Outer backdrop
+    ctx.fillStyle = p.outer;
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = isStory ? 90 : 72;
+    const cardW = W - padX * 2;
+    const cardH = isStory ? 1240 : 1296;
+    const cardX = padX;
+    const cardY = (H - cardH) / 2;
+
+    ctx.save();
+    ctx.shadowColor = "rgba(24, 20, 16, 0.16)";
+    ctx.shadowBlur = 48;
+    ctx.shadowOffsetY = 20;
+    roundRectPath(ctx, cardX, cardY, cardW, cardH, 24);
+    ctx.fillStyle = cardBg;
+    ctx.fill();
+    ctx.restore();
+
+    roundRectPath(ctx, cardX, cardY, cardW, cardH, 24);
+    ctx.strokeStyle = isHeadline ? p.accentText : cardLine;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    const innerX = cardX + 76;
+    const innerW = cardW - 152;
+
+    if (!showBack) {
+      // Design-specific outer ornament
+      if (state.design === "poster") {
+        ctx.fillStyle = p.ink;
+        ctx.fillRect(cardX, cardY, cardW, 28);
+      } else if (state.design === "ticket") {
+        ctx.save();
+        roundRectPath(ctx, cardX + 20, cardY + 20, cardW - 40, cardH - 40, 18);
+        ctx.strokeStyle = cardLine;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([18, 12]);
+        ctx.stroke();
+        ctx.restore();
+      } else if (state.design === "stamp") {
+        ctx.save();
+        roundRectPath(ctx, cardX + 20, cardY + 20, cardW - 40, cardH - 40, 16);
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 7;
+        ctx.setLineDash([28, 20]);
+        ctx.stroke();
+        ctx.restore();
+        // Stamp box top-right
+        ctx.save();
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(cardX + cardW - 196, cardY + 72, 112, 134);
+        ctx.fillStyle = p.accent;
+        ctx.font = `700 28px ${sansFont}`;
+        ctx.textAlign = "center";
+        ctx.fillText("2027", cardX + cardW - 140, cardY + 132);
+        ctx.font = `600 18px ${sansFont}`;
+        ctx.fillText("POST", cardX + cardW - 140, cardY + 166);
+        ctx.restore();
+      }
+
+      ctx.fillStyle = cardMuted;
+      ctx.font = `600 24px ${sansFont}`;
+      ctx.textAlign = "left";
+      ctx.fillText(
+        state.design === "ticket" ? "BOARDING PASS · 2026 → 2027" : "HAPPY NEW YEAR",
+        innerX,
+        cardY + 108
+      );
+
+      if (state.design === "winter") {
+        // Warm lit 4-pane winter window + gentle snow dots
+        const wx = cardX + cardW / 2 - 140;
+        const wy = cardY + 178;
+        ctx.fillStyle = "rgba(244,201,93,0.18)";
+        roundRectPath(ctx, wx, wy, 280, 240, 12);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(244,245,247,0.75)";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.fillStyle = "rgba(244,201,93,0.78)";
+        [
+          [wx + 22, wy + 22],
+          [wx + 150, wy + 22],
+          [wx + 22, wy + 130],
+          [wx + 150, wy + 130],
+        ].forEach(([px, py]) => ctx.fillRect(px, py, 108, 88));
+        ctx.fillStyle = "#ffffff";
+        [
+          [cardX + 140, cardY + 210, 5],
+          [cardX + cardW - 150, cardY + 260, 6],
+          [cardX + 210, cardY + 390, 4],
+          [cardX + cardW - 220, cardY + 190, 4],
+        ].forEach(([sx, sy, sr]) => {
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (state.design === "sheep") {
+        // Minimal cloud sheep with scarf
+        const cx = cardX + cardW / 2;
+        const cy = cardY + 310;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 9;
+        ctx.lineCap = "round";
+        [
+          [cx - 64, cy + 52, cx - 68, cy + 108],
+          [cx - 22, cy + 58, cx - 22, cy + 112],
+          [cx + 34, cy + 58, cx + 36, cy + 112],
+          [cx + 72, cy + 50, cx + 76, cy + 104],
+        ].forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        });
+        ctx.fillStyle = "#fffdf8";
+        ctx.strokeStyle = DARK_THEMES.has(state.theme) ? "transparent" : p.ink;
+        ctx.lineWidth = 4;
+        [
+          [cx - 64, cy - 8, 48],
+          [cx - 8, cy - 44, 54],
+          [cx + 58, cy - 28, 52],
+          [cx + 84, cy + 18, 44],
+          [cx + 32, cy + 36, 48],
+          [cx - 38, cy + 32, 46],
+        ].forEach(([ox, oy, r]) => {
+          ctx.beginPath();
+          ctx.arc(ox, oy, r, 0, Math.PI * 2);
+          ctx.fill();
+          if (!DARK_THEMES.has(state.theme)) ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.arc(cx + 8, cy + 2, 58, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.arc(cx - 56, cy + 14, 34, 0.35 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+        ctx.fillStyle = "#2b2520";
+        ctx.beginPath();
+        ctx.ellipse(cx - 98, cy - 8, 40, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fffdf8";
+        ctx.beginPath();
+        ctx.arc(cx - 112, cy - 12, 5, 0, Math.PI * 2);
+        ctx.arc(cx - 86, cy - 12, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (state.design === "sunrise") {
+        // Bauhaus half-sun over horizon
+        const cx = cardX + cardW / 2;
+        const hy = cardY + 420;
+        ctx.fillStyle = "#e06d3c";
+        ctx.beginPath();
+        ctx.arc(cx, hy, 148, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(innerX, hy);
+        ctx.lineTo(innerX + innerW, hy);
+        ctx.stroke();
+      }
+
+      if (state.design === "sentence") {
+        ctx.fillStyle = cardInk;
+        ctx.font = `400 64px ${serifFont}`;
+        const lines = wrapCanvasText(ctx, state.subline || "", innerW);
+        let y = cardY + cardH * 0.44 - ((Math.max(1, lines.length) - 1) * 90) / 2;
+        lines.slice(0, 4).forEach((ln) => {
+          ctx.fillText(ln, innerX, y);
+          y += 90;
+        });
+      } else {
+        const hasArt = state.design === "winter" || state.design === "sheep" || state.design === "sunrise";
+        ctx.fillStyle = cardAccent;
+        ctx.font = `600 ${isHeadline ? 276 : hasArt ? 168 : 236}px ${displayFont}`;
+        let subY;
+        if (isHeadline) {
+          ctx.fillText("20", innerX, cardY + cardH * 0.44);
+          ctx.fillText("27", innerX, cardY + cardH * 0.64);
+          subY = cardY + cardH * 0.72;
+        } else {
+          const yearY = hasArt ? cardY + 620 : cardY + cardH * 0.50;
+          ctx.textAlign = hasArt ? "center" : "left";
+          ctx.fillText("2027", hasArt ? cardX + cardW / 2 : innerX, yearY);
+          ctx.textAlign = "left";
+          subY = yearY + (hasArt ? 74 : 96);
+        }
+        ctx.fillStyle = cardMuted;
+        ctx.font = `500 36px ${sansFont}`;
+        const subLines = wrapCanvasText(ctx, state.subline || "", innerW);
+        subLines.slice(0, 2).forEach((ln, idx) => {
+          if (hasArt) {
+            ctx.textAlign = "center";
+            ctx.fillText(ln, cardX + cardW / 2, subY + idx * 50);
+            ctx.textAlign = "left";
+          } else {
+            ctx.fillText(ln, innerX, subY + idx * 50);
+          }
+        });
+      }
+
+      if (state.design === "ticket") {
+        // Minimal barcode strip above footer line
+        const bx = innerX;
+        const by = cardY + cardH - 252;
+        ctx.fillStyle = cardInk;
+        const bars = [8, 4, 12, 6, 4, 16, 6, 8, 4, 12, 6, 10, 4, 16, 6, 8, 4, 12, 8, 10, 4, 14, 6, 8];
+        let x = bx;
+        bars.forEach((bw, i) => {
+          if (x + bw < innerX + innerW) {
+            ctx.fillRect(x, by, bw, 46);
+            x += bw + (i % 3 === 0 ? 12 : 8);
+          }
+        });
+      }
+
+      // Bottom hairline & non-overlapping recipient/sender vs date
+      const footY = cardY + cardH - 122;
+      ctx.strokeStyle = cardLine;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(innerX, footY - 46);
+      ctx.lineTo(innerX + innerW, footY - 46);
+      ctx.stroke();
+
+      ctx.font = `600 26px ${sansFont}`;
+      const dateStr = state.date || "";
+      const dateW = dateStr ? ctx.measureText(dateStr).width : 0;
+      const nameMaxW = Math.max(200, innerW - dateW - 32);
+
+      ctx.fillStyle = cardInk;
+      ctx.font = `600 32px ${sansFont}`;
+      ctx.fillText(fitCanvasSingleLine(ctx, state.to || "", nameMaxW), innerX, footY + 4);
+
+      if (state.from) {
+        ctx.fillStyle = cardMuted;
+        ctx.font = `500 26px ${sansFont}`;
+        ctx.fillText(fitCanvasSingleLine(ctx, state.from, nameMaxW), innerX, footY + 46);
+      }
+
+      if (dateStr) {
+        ctx.fillStyle = cardAccentText;
+        ctx.font = `600 26px ${sansFont}`;
+        ctx.textAlign = "right";
+        ctx.fillText(dateStr, innerX + innerW, footY + 20);
+      }
+    } else {
+      // Back letter face export — dynamically fit fonts so title/message/wish NEVER overlap or clip
+      const topY = cardY + 112;
+      const footY = cardY + cardH - 102;
+      const hasWish = Boolean(state.showWish && state.wish);
+
+      // Measure wish height (up to 2 wrapped lines)
+      let wishBlockH = 0;
+      let wishLines = [];
+      if (hasWish) {
+        ctx.font = `500 28px ${sansFont}`;
+        wishLines = wrapCanvasText(ctx, state.wish, innerW).slice(0, 2);
+        wishBlockH = 74 + wishLines.length * 40;
+      }
+      const wishTop = footY - 48 - wishBlockH;
+      const bodyLimitY = hasWish ? wishTop - 32 : footY - 64;
+
+      ctx.fillStyle = cardAccentText;
+      ctx.font = `600 29px ${sansFont}`;
+      ctx.textAlign = "left";
+      ctx.fillText(fitCanvasSingleLine(ctx, state.to || "", innerW), innerX, topY);
+
+      const contentStartY = topY + 66;
+      const availH = Math.max(240, bodyLimitY - contentStartY);
+
+      const scales = [
+        { ts: 50, tl: 68, ms: 33, ml: 54, gap: 28 },
+        { ts: 44, tl: 60, ms: 29, ml: 47, gap: 22 },
+        { ts: 38, tl: 52, ms: 26, ml: 41, gap: 18 },
+        { ts: 34, tl: 46, ms: 23, ml: 36, gap: 14 },
+      ];
+      let chosen = scales[scales.length - 1];
+      let titleLines = [];
+      let msgLines = [];
+      for (const s of scales) {
+        ctx.font = `700 ${s.ts}px ${sansFont}`;
+        const tl = wrapCanvasText(ctx, state.title, innerW);
+        ctx.font = `400 ${s.ms}px ${sansFont}`;
+        const ml = wrapCanvasText(ctx, state.message, innerW);
+        const totalH = tl.length * s.tl + s.gap + ml.length * s.ml;
+        titleLines = tl;
+        msgLines = ml;
+        chosen = s;
+        if (totalH <= availH) break;
+      }
+
+      let y = contentStartY;
+      ctx.fillStyle = cardInk;
+      ctx.font = `700 ${chosen.ts}px ${sansFont}`;
+      titleLines.forEach((ln) => {
+        if (y <= bodyLimitY) ctx.fillText(ln, innerX, y);
+        y += chosen.tl;
+      });
+
+      y += chosen.gap;
+      ctx.font = `400 ${chosen.ms}px ${sansFont}`;
+      ctx.globalAlpha = 0.9;
+      msgLines.forEach((ln) => {
+        if (y <= bodyLimitY) ctx.fillText(ln, innerX, y);
+        y += chosen.ml;
+      });
+      ctx.globalAlpha = 1;
+
+      if (hasWish) {
+        ctx.save();
+        ctx.strokeStyle = cardLine;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(innerX, wishTop);
+        ctx.lineTo(innerX + innerW, wishTop);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = cardAccentText;
+        ctx.font = `600 23px ${sansFont}`;
+        ctx.fillText("새해 소원", innerX, wishTop + 38);
+
+        ctx.fillStyle = cardInk;
+        ctx.font = `500 28px ${sansFont}`;
+        wishLines.forEach((ln, idx) => {
+          ctx.fillText(ln, innerX, wishTop + 80 + idx * 40);
+        });
+      }
+
+      ctx.strokeStyle = cardLine;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(innerX, footY - 40);
+      ctx.lineTo(innerX + innerW, footY - 40);
+      ctx.stroke();
+
+      ctx.font = `500 26px ${sansFont}`;
+      const dateStr = state.date || "";
+      const dateW = dateStr ? ctx.measureText(dateStr).width : 0;
+      const fromMaxW = Math.max(200, innerW - dateW - 32);
+
+      ctx.fillStyle = cardInk;
+      ctx.font = `600 30px ${sansFont}`;
+      ctx.fillText(fitCanvasSingleLine(ctx, state.from || "", fromMaxW), innerX, footY + 12);
+
+      if (dateStr) {
+        ctx.fillStyle = cardMuted;
+        ctx.font = `500 26px ${sansFont}`;
+        ctx.textAlign = "right";
+        ctx.fillText(dateStr, innerX + innerW, footY + 12);
+      }
+    }
+
+    if (isStory) {
+      ctx.fillStyle = p.muted;
+      ctx.font = `500 24px ${sansFont}`;
+      ctx.textAlign = "center";
+      ctx.fillText("2027 신년 카드 · newyearcard-2027.pages.dev", W / 2, H - 140);
+    }
+
+    const faceLabel = showBack ? "편지 면" : "앞면";
+    const fileName = `newyear-2027-${state.design}-${showBack ? "letter" : "cover"}-${isStory ? "story" : "card"}.png`;
+    canvas.toBlob(async (blob) => {
+      if (!blob) {
+        showToast("이미지를 만들지 못했습니다.");
+        return;
+      }
+      // Prefer native file share sheet on mobile / in-app browsers when supported
+      try {
+        const file = new File([blob], fileName, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+          await navigator.share({ files: [file], title: "2027 신년 카드" });
+          showToast(`${faceLabel} 이미지를 공유했어요!`);
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        // fall through to standard download
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(
+        isStory
+          ? `${faceLabel} 9:16 스토리 이미지를 내려받았어요.`
+          : `${faceLabel} 엽서 PNG 이미지를 내려받았어요.`
+      );
+    }, "image/png");
+  }
+
   function invalidateShareLink() {
     editVersion += 1;
     elShareResult.classList.add("is-hidden");
     elShareUrlInput.value = "";
+    scheduleSaveDraft();
   }
 
-  function applySafeCard(data) {
+  function applySafeCard(data, preserveHiddenWish = false) {
     state.theme = VALID_THEMES.has(data.theme) ? data.theme : DEFAULT_STATE.theme;
     state.design = VALID_DESIGNS.has(data.design) ? data.design : DEFAULT_STATE.design;
     state.to = typeof data.to === "string" ? data.to : DEFAULT_STATE.to;
@@ -368,7 +1091,8 @@
     state.title = typeof data.title === "string" ? data.title : DEFAULT_STATE.title;
     state.message = typeof data.message === "string" ? data.message : DEFAULT_STATE.message;
     state.showWish = typeof data.showWish === "boolean" ? data.showWish : DEFAULT_STATE.showWish;
-    state.wish = state.showWish && typeof data.wish === "string" ? data.wish : "";
+    state.wish =
+      (state.showWish || preserveHiddenWish) && typeof data.wish === "string" ? data.wish : "";
     state.from = typeof data.from === "string" ? data.from : DEFAULT_STATE.from;
     state.date = typeof data.date === "string" ? data.date : DEFAULT_STATE.date;
   }
@@ -388,6 +1112,14 @@
     });
     document.querySelectorAll(".design-btn").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.design === state.design);
+    });
+    const presetKeys = ["to", "subline", "title", "message", "wish"];
+    document.querySelectorAll(".chip").forEach((btn) => {
+      const preset = PRESETS[btn.dataset.preset];
+      const matches =
+        Boolean(preset) &&
+        presetKeys.every((k) => (state[k] || "").trim() === (preset[k] || "").trim());
+      btn.classList.toggle("is-active", matches);
     });
   }
 
@@ -757,6 +1489,8 @@
     if (mode === "view") {
       elBtnReplayCover.classList.remove("is-hidden");
       elBtnReplayCover.textContent = goBack ? "앞면 보기" : "뒷면 보기";
+      elBtnSavePng.classList.remove("is-hidden");
+      elBtnSaveStory.classList.remove("is-hidden");
       if (isSharedRecipient) {
         elBtnMakeOwn.classList.toggle("is-hidden", !goBack);
       }
@@ -809,6 +1543,8 @@
       elBtnToggleMode.textContent = "편집하기";
       elBtnReplayCover.classList.remove("is-hidden");
       elBtnReplayCover.textContent = "뒷면 보기";
+      elBtnSavePng.classList.remove("is-hidden");
+      elBtnSaveStory.classList.remove("is-hidden");
       elBtnMakeOwn.classList.add("is-hidden");
       syncFaceAccessibility(false, "view");
       replaySignatureMotion(120);
@@ -824,6 +1560,8 @@
       setFaceImmediate(true);
       elBtnToggleMode.textContent = "미리보기";
       elBtnReplayCover.classList.add("is-hidden");
+      elBtnSavePng.classList.add("is-hidden");
+      elBtnSaveStory.classList.add("is-hidden");
       elBtnMakeOwn.classList.add("is-hidden");
       syncFaceAccessibility(false, "builder");
     }
@@ -838,9 +1576,12 @@
     isSharedRecipient = false;
     if (wasRecipient) {
       Object.assign(state, DEFAULT_STATE);
+      loadDraft();
+      renderRecentList();
+      elShareResult.classList.add("is-hidden");
+      elShareUrlInput.value = "";
       syncInputs();
       render();
-      invalidateShareLink();
     }
     hideStatus();
     if (location.protocol !== "file:") {
@@ -940,6 +1681,16 @@
       }
       elShareResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
+      saveRecentItem({
+        id: data.id || data.url.split("/").pop(),
+        url: data.url,
+        to: state.to,
+        from: state.from,
+        design: state.design,
+        theme: state.theme,
+        createdAt: new Date().toISOString(),
+      });
+
       const copied = await copyText(data.url);
       showToast(
         copied
@@ -1020,10 +1771,37 @@
     }
   });
 
+  elBtnKeepMessage.addEventListener("click", () => {
+    state.to = "";
+    elShareResult.classList.add("is-hidden");
+    elShareUrlInput.value = "";
+    editVersion += 1;
+    syncInputs();
+    render();
+    scheduleSaveDraft();
+    requestFace("back", 0.5);
+    inputs.to.focus();
+    showToast("본문은 그대로 두었어요. 받는 사람만 바꿔 보세요!");
+  });
+
+  elBtnSavePng.addEventListener("click", () => exportCardImage("postcard"));
+  elBtnSaveStory.addEventListener("click", () => exportCardImage("story"));
+  elBtnShareSavePng.addEventListener("click", () => exportCardImage("postcard"));
+  elBtnShareSaveStory.addEventListener("click", () => exportCardImage("story"));
+
+  elBtnClearRecent.addEventListener("click", () => {
+    if (!window.confirm("이 브라우저에 저장된 최근 보낸 카드 목록을 비울까요?")) return;
+    safeStorageRemove(RECENT_KEY);
+    renderRecentList();
+  });
+
   document.querySelectorAll(".chip").forEach((btn) => {
     btn.addEventListener("click", () => {
       const preset = PRESETS[btn.dataset.preset];
       if (!preset) return;
+      if (isPresetTextDirty()) {
+        if (!window.confirm("작성 중인 문구가 선택한 프리셋으로 바뀝니다. 계속할까요?")) return;
+      }
       document.querySelectorAll(".chip").forEach((b) => b.classList.remove("is-active"));
       btn.classList.add("is-active");
       Object.assign(state, preset);
@@ -1104,8 +1882,13 @@
   if (pathMatch) {
     loadSharedCard(pathMatch[1].toLowerCase());
   } else {
+    const restored = loadDraft();
+    renderRecentList();
     syncInputs();
     render();
     setMode("builder");
+    if (restored) {
+      showToast("이전에 작성하던 카드를 불러왔어요.");
+    }
   }
 })();

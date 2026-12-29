@@ -1,6 +1,16 @@
-// GET /c/:id — /c/<id> 접속 시 index.html 반환 + 동적 OG 메타 + 초기 카드 JSON 주입 (이중 KV 조회 제거)
+// GET /c/:id — /c/<id> 접속 시 index.html 반환 + 동적 OG 메타/테마별 og:image + 초기 카드 JSON 주입 (이중 KV 조회 제거)
 
 const ID_PATTERN = /^[2-9a-hj-km-np-z]{6,10}$/;
+const VALID_THEMES = new Set([
+  "white",
+  "butter",
+  "forest",
+  "midnight",
+  "camellia",
+  "glacier",
+  "latte",
+  "wine",
+]);
 const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
@@ -50,11 +60,13 @@ export async function onRequestGet(context) {
     () => '<body data-mode="view" data-recipient="true">'
   );
 
-  const canonicalUrl = new URL(request.url).toString();
+  const reqUrl = new URL(request.url);
+  const canonicalUrl = `${reqUrl.origin}/c/${id}`;
   let cardPayload = null;
   let title = "2027 신년 카드가 도착했어요";
   // Privacy: never leak back-face message body in messenger preview crawlers
   const desc = "눌러서 2027 새해 인사를 확인해 보세요.";
+  let ogTheme = "white";
 
   if (ID_PATTERN.test(id) && env.CARDS_KV) {
     try {
@@ -74,6 +86,9 @@ export async function onRequestGet(context) {
           from: parsed.from,
           date: parsed.date,
         };
+        if (VALID_THEMES.has(parsed.theme)) {
+          ogTheme = parsed.theme;
+        }
         if (cardPayload.from) {
           title = `${cardPayload.from}님이 보낸 2027 새해 카드`;
         }
@@ -82,6 +97,8 @@ export async function onRequestGet(context) {
       // KV/JSON error falls back to client fetch retry path
     }
   }
+
+  const ogImageUrl = `${reqUrl.origin}/og/${ogTheme}.png`;
 
   html = html
     .replace(
@@ -97,12 +114,19 @@ export async function onRequestGet(context) {
       () => `<title>${escapeAttr(title)}</title>`
     );
 
-  // Add og:url + twitter card meta
+  // Strip static og:image/twitter tags if present in index.html so we don't emit duplicates
+  html = html.replace(/\s*<meta (?:property="og:image[^"]*"|name="twitter:[^"]*")[^>]*\/?>/g, "");
+
+  // Add og:url, theme-matched og:image (1200x630 PNG), and twitter large image card
   const extraMeta =
     `<meta property="og:url" content="${escapeAttr(canonicalUrl)}" />\n` +
-    `  <meta name="twitter:card" content="summary" />\n` +
+    `  <meta property="og:image" content="${escapeAttr(ogImageUrl)}" />\n` +
+    `  <meta property="og:image:width" content="1200" />\n` +
+    `  <meta property="og:image:height" content="630" />\n` +
+    `  <meta name="twitter:card" content="summary_large_image" />\n` +
     `  <meta name="twitter:title" content="${escapeAttr(title)}" />\n` +
-    `  <meta name="twitter:description" content="${escapeAttr(desc)}" />`;
+    `  <meta name="twitter:description" content="${escapeAttr(desc)}" />\n` +
+    `  <meta name="twitter:image" content="${escapeAttr(ogImageUrl)}" />`;
   html = html.replace("</head>", () => `  ${extraMeta}\n</head>`);
 
   if (cardPayload) {
